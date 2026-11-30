@@ -1386,6 +1386,37 @@ onAuthStateChanged(auth, async user => {
   .job-status-badge { text-transform:none !important; font-weight:500; }
   .hw-box { border-radius:12px !important; }
   .opt-add { border-style:solid !important; border-radius:8px !important; }
+  /* pricing mode + written scopes */
+  body.pm-written .calc-only { display:none !important; }
+  body.pm-written .written-only { display:block !important; }
+  .pm-head { display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; }
+  .pm-seg { display:inline-flex; background:var(--surface2); border:1px solid var(--border); border-radius:9px; padding:3px; gap:3px; }
+  .pm-seg button { background:none; border:0; border-radius:7px; color:var(--muted); font-size:.85rem; padding:.42rem .9rem; cursor:pointer; }
+  .pm-seg button.on { background:var(--text); color:#111; font-weight:600; }
+  .pm-hint { font-size:.8rem; color:var(--muted); margin-top:.55rem; line-height:1.4; }
+  .pm-pill { font-size:.72rem; font-weight:500; text-transform:none; letter-spacing:0 !important; border:1px solid var(--border); border-radius:999px; padding:.1rem .55rem; color:var(--muted); }
+  .scope { border:1px solid var(--border); border-radius:10px; padding:.8rem; margin-bottom:.7rem; background:#1c1d21; }
+  .scope-top { display:flex; gap:.55rem; align-items:center; }
+  .scope-n { font-size:.75rem; color:var(--muted); width:3.7rem; flex:none; }
+  .scope-top input.scope-title { flex:1 1 0 !important; width:auto !important; min-width:0; font-weight:600 !important; }
+  .scope-top input.scope-price { flex:0 0 130px !important; width:130px !important; text-align:right; font-weight:600 !important; }
+  .scope textarea { width:100%; min-height:110px; margin-top:.55rem; resize:vertical; line-height:1.45; font-size:.88rem !important; background:var(--surface2); border:1px solid var(--border); border-radius:8px; color:var(--text); padding:.6rem .7rem; }
+  .scope-acts { display:flex; gap:.2rem; align-items:center; margin-top:.4rem; flex-wrap:wrap; position:relative; }
+  .scope-acts .sp { flex:1; }
+  .pm-check { display:flex; gap:.45rem; align-items:center; font-size:.86rem; margin-top:1rem; cursor:pointer; flex-wrap:wrap; }
+  .pm-check input { width:auto; margin:0; }
+  .pm-check span { color:var(--muted); font-size:.8rem; }
+  .pm-bd { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:.6rem; margin-top:.7rem; }
+  .pm-bd label { font-size:.76rem; color:var(--muted); display:flex; flex-direction:column; gap:.3rem; }
+  body.pm-bd-on .scope-price { display:none; }
+  .pp-menu { position:absolute; left:0; top:calc(100% + 4px); z-index:40; width:min(340px, 92vw); background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:.3rem; box-shadow:0 10px 28px rgba(0,0,0,.5); }
+  .pp-item, .pp-act { display:block; width:100%; text-align:left; background:none; border:0; border-radius:6px; color:var(--text); padding:.45rem .6rem; cursor:pointer; font-size:.84rem; }
+  .pp-item:hover, .pp-act:hover { background:var(--surface); }
+  .pp-item small { display:block; color:var(--muted); font-size:.74rem; margin-top:.1rem; }
+  .pp-act { color:var(--muted); }
+  .pp-empty { color:var(--muted); font-size:.8rem; padding:.5rem .6rem; line-height:1.4; }
+  .pp-sep { height:1px; background:var(--border); margin:.3rem .2rem; }
+  @media (max-width:560px) { .scope-top { flex-wrap:wrap; } .scope-n { width:100%; } .scope-top input.scope-title { flex:1 1 100% !important; } .scope-top input.scope-price { flex:1 1 100% !important; width:100% !important; text-align:left; } }
   /* Bid tab: total + Save always in reach; hides when the real Save button is on screen */
   .bid-dock { position:fixed; left:0; right:0; bottom:0; z-index:90; background:rgba(25,26,29,.96); border-top:1px solid var(--border); backdrop-filter:blur(6px); transform:translateY(110%); transition:transform .18s; }
   .bid-dock.show { transform:none; }
@@ -1590,11 +1621,36 @@ onAuthStateChanged(auth, async user => {
       <input type="hidden" id="glassThickness" value="">
       <input type="hidden" id="glassType" value="">
 
+      <!-- How is this job priced? Calculator (pieces) or Written scopes -->
+      <div class="card full" id="pricingModeCard">
+        <div class="pm-head">
+          <div class="card-label" style="margin:0">How is this job priced?</div>
+          <div class="pm-seg" role="tablist">
+            <button type="button" id="pmCalc" class="on" onclick="setPricingMode('calc')">Calculator</button>
+            <button type="button" id="pmWritten" onclick="setPricingMode('written')">Written scopes</button>
+          </div>
+        </div>
+        <div class="pm-hint" id="pmHint">Calculator = glass pieces, hardware and a drawing (showers). Written scopes = your own description and price for each part of the job (windows, mirrors, repairs, commercial).</div>
+      </div>
+
+      <!-- Written scopes (only in Written mode) -->
+      <div class="card full written-only" id="scopesCard" style="display:none">
+        <div class="card-label" style="justify-content:flex-start;gap:.5rem">Scope of work <span class="pm-pill" id="scopesPill"></span></div>
+        <div id="scopesList"></div>
+        <button type="button" class="btn-add" style="width:auto;margin-top:.2rem" onclick="scopeAdd()">＋ Add scope</button>
+        <label class="pm-check"><input type="checkbox" id="breakdownOn" onchange="breakdownToggle(this.checked)"> Show a price breakdown instead of a price per scope <span>(Materials / Shop labor / Field labor)</span></label>
+        <div id="breakdownBox" class="pm-bd" style="display:none">
+          <label>Materials<input type="text" inputmode="decimal" id="bdMaterials" placeholder="$0.00" oninput="breakdownInput()"></label>
+          <label>Shop labor<input type="text" inputmode="decimal" id="bdShop" placeholder="$0.00" oninput="breakdownInput()"></label>
+          <label>Field labor<input type="text" inputmode="decimal" id="bdField" placeholder="$0.00" oninput="breakdownInput()"></label>
+        </div>
+      </div>
+
       <!-- Bid options (customer chooses between versions) -->
-      <div class="card full" id="optionsCard"><div id="optionsBarBody"></div></div>
+      <div class="card full calc-only" id="optionsCard"><div id="optionsBarBody"></div></div>
 
       <!-- Glass Pieces -->
-      <div class="card full">
+      <div class="card full calc-only">
         <div class="card-label" style="justify-content:space-between;">
           <span>Glass Pieces &amp; Flat-Price Items</span>
           <button id="roundSqftBtn" onclick="toggleRoundSqft()" style="background:none;border:1px solid var(--border);border-radius:6px;color:var(--muted);cursor:pointer;font-family:'DM Mono',monospace;font-size:0.65rem;letter-spacing:0.1em;padding:0.2rem 0.55rem;transition:color 0.2s,border-color 0.2s;" title="Toggle rounding sq ft to nearest whole number">≈ Round ft²</button>
@@ -1617,7 +1673,7 @@ onAuthStateChanged(auth, async user => {
       </div>
 
       <!-- Hardware -->
-      <div class="card">
+      <div class="card calc-only">
         <div class="card-label collapsible-header" onclick="toggleSection('hw')">
           <span>Hardware/Extra</span>
           <span class="collapse-arrow">▼</span>
@@ -1629,7 +1685,7 @@ onAuthStateChanged(auth, async user => {
       </div>
 
       <!-- Labor -->
-      <div class="card" style="--card-accent:#7ab8e8;">
+      <div class="card calc-only" style="--card-accent:#7ab8e8;">
         <div class="card-label collapsible-header" style="color:#7ab8e8;" onclick="toggleSection('labor')">
           <span>Labor Costs <span style="font-size:0.6rem;background:rgba(122,184,232,0.12);color:#7ab8e8;border:1px solid rgba(122,184,232,0.3);border-radius:3px;padding:0.1rem 0.35rem;letter-spacing:0.06em;margin-left:0.25rem;">TAX FREE</span></span>
           <span class="collapse-arrow">▼</span>
@@ -1641,7 +1697,7 @@ onAuthStateChanged(auth, async user => {
       </div>
 
       <!-- Additional Costs -->
-      <div class="card accent-alt">
+      <div class="card accent-alt calc-only">
         <div class="card-label collapsible-header" onclick="toggleSection('extras')">
           <span>Additional Costs</span>
           <span class="collapse-arrow">▼</span>
@@ -1678,7 +1734,7 @@ onAuthStateChanged(auth, async user => {
       <div class="card total-card" id="bidSummaryCard">
         <div class="card-label">Bid Summary</div>
         <div class="breakdown" id="breakdown"></div>
-        <div style="display:flex;gap:0.75rem;margin-bottom:1rem;padding:0.75rem;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:8px;flex-wrap:wrap;align-items:flex-end;">
+        <div class="calc-only" style="display:flex;gap:0.75rem;margin-bottom:1rem;padding:0.75rem;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:8px;flex-wrap:wrap;align-items:flex-end;">
           <div style="font-family:'DM Mono',monospace;font-size:0.62rem;letter-spacing:0.12em;color:var(--muted);text-transform:uppercase;width:100%;margin-bottom:0.25rem;">Internal Pricing Only — Not shown to customer</div>
           <div style="flex:1;min-width:120px;">
             <label style="font-size:0.7rem;">Margin %</label>
@@ -1701,10 +1757,10 @@ onAuthStateChanged(auth, async user => {
           <div class="grand-value" id="grandTotal">$0.00</div>
         </div>
         <div id="bidSaveActions">
-          <label style="display:flex;flex-direction:column;gap:.25rem;margin-top:1rem;font-family:'DM Mono',monospace;font-size:.7rem;color:var(--muted);">Drawing on the PDF
+          <label class="calc-only" style="display:flex;flex-direction:column;gap:.25rem;margin-top:1rem;font-family:'DM Mono',monospace;font-size:.7rem;color:var(--muted);">Drawing on the PDF
             <select id="bidPdfDrawing" onfocus="pdfDrawingOptionsRender()" style="background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text);padding:.5rem .6rem;font-family:'DM Sans',sans-serif;font-size:.85rem;"><option value="">No drawing on the PDF</option></select></label>
           <button class="btn-print" style="margin-top:.6rem" onclick="saveBidPDF()"><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg>Save bid as PDF</button>
-          <button class="btn-print" onclick="tdOrderSheetFromBid()" title="Glass sizes, glass type, edges, holes and hardware for your supplier. No prices."><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg>Glass Order Sheet</button>
+          <button class="btn-print calc-only" onclick="tdOrderSheetFromBid()" title="Glass sizes, glass type, edges, holes and hardware for your supplier. No prices."><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg>Glass Order Sheet</button>
           <div style="font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--muted);text-align:center;margin-top:0.35rem;"><svg class="ic" aria-hidden="true"><use href="#ic-alert"/></svg>Save the bid first — otherwise the PDF won't include the online approval link</div>
           <div class="save-bar" style="margin-top:0.75rem;margin-bottom:0;">
             <div class="save-bar-text" id="bidSaveStatus"><svg class="ic" aria-hidden="true"><use href="#ic-save"/></svg>Save this bid to the dashboard</div>
@@ -1882,7 +1938,7 @@ onAuthStateChanged(auth, async user => {
         <summary>1 &middot; The 60-second version</summary>
         <div class="tut-body">
           <ol>
-            <li><b>Bid tab:</b> enter the customer, add the glass or items, check the total.</li>
+            <li><b>Bid tab:</b> enter the customer, then price it — add the glass or items (<b>Calculator</b>), or describe each part of the job with your own price (<b>Written scopes</b>) — and check the total.</li>
             <li>Press <b>Save bid</b>. The bid now shows on the Dashboard.</li>
             <li>Press <b><svg class="ic" aria-hidden="true"><use href="#ic-link"/></svg>Copy Approval Link</b> and text or email it to the customer, or press <b><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg>Save bid as PDF</b> to send a document. Save first, or the PDF won't carry the approval link.</li>
             <li>The customer opens the link, signs with their name and approves. <b>If they say yes by text, email or phone instead</b>, press <b>✓ Customer said yes</b> on the Dashboard — it does the same thing.</li>
@@ -1919,6 +1975,27 @@ onAuthStateChanged(auth, async user => {
           <div class="tut-note"><b>Heads up:</b> Margin % and Surcharge % (the internal box in the Bid Summary) are added on top of a flat price, just like glass. If you want the customer to pay exactly the number you type, set both to 0, or type a lower price.</div>
           <p><b>What the customer sees:</b> your description and the final total. Customers never see the price of any individual line.</p>
           <p>Dimensions on a flat-price line are optional. They're there for reference only. For a to-scale picture of a piece, use the Drawing tab.</p>
+        </div>
+      </details>
+
+      <details class="tut-sec" open>
+        <summary>Written bids (windows, mirrors, repairs, commercial)</summary>
+        <div class="tut-body">
+          <p>Near the top of the Bid tab, <b>How is this job priced?</b> has two choices. <b>Calculator</b> is the usual way (glass pieces, hardware, a drawing). <b>Written scopes</b> is for jobs you'd rather describe in your own words with your own price — the way the Google Doc bids were written.</p>
+          <ol>
+            <li>Pick <b>Written scopes</b>. The glass, hardware, labor and options sections hide; a <b>Scope of work</b> section appears.</li>
+            <li>For each part of the job, type a <b>title</b> (e.g. "Scope #1: Dining Room Windows"), a <b>price</b>, and the <b>description</b> exactly as you'd write it for the customer. Press Enter for a new paragraph. A short line ending in a colon (e.g. <i>On [2] of the openings:</i> or <i>PLEASE NOTE:</i>) prints in bold.</li>
+            <li><b>＋ Add scope</b> for the next part. Use ↑ ↓ to reorder and <b>Remove</b> to drop one. The total is the scopes added up.</li>
+            <li>Rather show <b>Materials / Shop labor / Field labor</b> than a price per scope? Tick <b>Show a price breakdown</b> and type the three amounts.</li>
+            <li>Notes, exclusions, Bill to, deposit, Save bid, the PDF and the approval link all work the same.</li>
+          </ol>
+          <ul>
+            <li><b>What you type is what the customer pays.</b> Margin and surcharge aren't added to written scopes.</li>
+            <li><b>＋ Insert saved paragraph</b> drops your repeat text (damage disclaimer, moisture barrier + wet seal, stucco by others…) into a scope where your cursor is. The owner login can save new ones: highlight text in a description, then <b>Save highlighted text as a paragraph</b>. <b>Rename or delete…</b> edits the list. Everyone can insert them.</li>
+            <li>The PDF shows each scope's title, price and paragraphs. The customer's approval page lists each scope with its price, and the Xero invoice gets one line per scope (or the three breakdown lines).</li>
+            <li>Switching between Calculator and Written keeps both while you edit, but <b>only the one that's showing is saved</b>. An approved bid can't switch.</li>
+            <li>Written bids don't use bid options, the drawing on the PDF or the glass order sheet.</li>
+          </ul>
         </div>
       </details>
 
@@ -2357,7 +2434,7 @@ function jobDisplayTotal(job) {
 // fields; options 2+ ride along in `alternates`. Single-option bids write empty lists so a bid that
 // once had options cleanly goes back to being ordinary.
 function getBidSnapshot() {
-  if (!optionStates || optionStates.length < 2) {
+  if (pricingMode === 'written' || !optionStates || optionStates.length < 2) {
     const s = buildSnapshotCore();
     s.optionIds = []; s.alternates = [];
     return s;
@@ -3482,7 +3559,209 @@ function toggleDepositRequired() {
   calculate();
 }
 
+// ═════════════════════════════════════════════════
+// PRICING MODE — Calculator (pieces) or Written scopes (title + description + price each)
+// ═════════════════════════════════════════════════
+let pricingMode = 'calc';           // 'calc' | 'written'
+let scopes = [];                    // [{ id, title, body, price }] — price kept as the typed text
+let breakdownOn = false;            // written: show Materials / Shop labor / Field labor instead of per-scope prices
+let breakdownVals = { materials: '', shopLabor: '', fieldLabor: '' };
+const parseMoney = v => { const n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; };
+const moneyField = n => n ? fmt(n) : '';
+function scopeNew() { return { id: 's' + uid(), title: '', body: '', price: '' }; }
+function cleanScopes(list) {
+  return (Array.isArray(list) ? list : []).filter(x => x && typeof x === 'object').slice(0, 30).map(x => ({
+    id: isSafeId(x.id) ? x.id : 's' + uid(), title: String(x.title || '').slice(0, 200), body: String(x.body || '').slice(0, 20000),
+    price: typeof x.price === 'number' ? moneyField(x.price) : String(x.price || ''),
+  }));
+}
+function writtenHasContent() { return scopes.some(x => x.title.trim() || x.body.trim() || parseMoney(x.price)) || (breakdownOn && writtenBreakdownTotal() > 0); }
+function calcHasContent() { return pieces.some(p => (getPieceW(p) && getPieceH(p)) || p.flatPrice) || hardware.length > 0 || labor.length > 0 || extras.length > 0; }
+function writtenBreakdownTotal() { return parseMoney(breakdownVals.materials) + parseMoney(breakdownVals.shopLabor) + parseMoney(breakdownVals.fieldLabor); }
+function writtenTotal() { return Math.round((breakdownOn ? writtenBreakdownTotal() : scopes.reduce((t, x) => t + parseMoney(x.price), 0)) * 100) / 100; }
+// What the invoice / approval page get: one line per scope, or the three breakdown lines.
+function writtenLineItems() {
+  const r = n => Math.round(n * 100) / 100;
+  if (breakdownOn) return [['Materials', breakdownVals.materials], ['Shop labor', breakdownVals.shopLabor], ['Field labor', breakdownVals.fieldLabor]]
+    .map(([d, v]) => ({ description: d, amount: r(parseMoney(v)) })).filter(li => li.amount > 0);
+  return scopes.map((x, i) => ({ description: x.title.trim() || ('Scope ' + (i + 1)), amount: r(parseMoney(x.price)) })).filter(li => li.amount > 0);
+}
+function setPricingMode(m) {
+  m = m === 'written' ? 'written' : 'calc';
+  if (m === pricingMode) return;
+  if (m === 'written' && optionStates && optionStates.length > 1) { showToast('This bid has options — remove the extra options first, then switch to Written scopes', 'error'); return; }
+  if (currentJobIsApproved()) { showToast('This bid is already approved — its pricing type can\'t be changed', 'error'); return; }
+  const leaving = pricingMode === 'calc' ? calcHasContent() : writtenHasContent();
+  if (leaving && !confirm(m === 'written'
+      ? 'Switch to Written scopes?\n\nYour glass pieces, hardware and labor stay here while you edit, but when you save, only the written scopes are kept.'
+      : 'Switch to Calculator?\n\nYour written scopes stay here while you edit, but when you save, only the calculator items are kept.')) return;
+  pricingMode = m;
+  if (m === 'written' && !scopes.length) scopes = [scopeNew()];
+  if (m === 'calc' && !pieces.length) addPiece();
+  applyPricingModeUI(); calculate();
+}
+function applyPricingModeUI() {
+  document.body.classList.toggle('pm-written', pricingMode === 'written');
+  document.body.classList.toggle('pm-bd-on', pricingMode === 'written' && breakdownOn);
+  const c = document.getElementById('pmCalc'), w = document.getElementById('pmWritten');
+  if (c) c.classList.toggle('on', pricingMode === 'calc'); if (w) w.classList.toggle('on', pricingMode === 'written');
+  const bo = document.getElementById('breakdownOn'); if (bo) bo.checked = breakdownOn;
+  const bb = document.getElementById('breakdownBox'); if (bb) bb.style.display = breakdownOn ? 'grid' : 'none';
+  [['bdMaterials', 'materials'], ['bdShop', 'shopLabor'], ['bdField', 'fieldLabor']].forEach(([id, k]) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = breakdownVals[k] || ''; });
+  if (pricingMode === 'written') renderScopes();
+}
+function renderScopes() {
+  const box = document.getElementById('scopesList'); if (!box) return;
+  box.innerHTML = scopes.map((x, i) => `<div class="scope" data-sid="${escapeHtml(x.id)}">
+      <div class="scope-top"><span class="scope-n">Scope ${i + 1}</span>
+        <input type="text" class="scope-title" maxlength="200" placeholder="Title — e.g. Dining Room Windows & Glass Replacement" value="${escapeHtml(x.title)}" oninput="scopeSet(${i},'title',this.value)">
+        <input type="text" class="scope-price" inputmode="decimal" placeholder="$0.00" value="${escapeHtml(x.price)}" oninput="scopeSet(${i},'price',this.value)" onblur="scopePriceBlur(${i},this)">
+      </div>
+      <textarea placeholder="Describe the work the way you'd write it for the customer. Press Enter for a new paragraph. A short line ending in a colon (e.g. On [2] of the openings:) prints in bold." oninput="scopeSet(${i},'body',this.value);scopeGrow(this)">${escapeHtml(x.body)}</textarea>
+      <div class="scope-acts"><span class="pp-slot" data-i="${i}"></span><span class="sp"></span>
+        ${i > 0 ? `<button type="button" class="btn-job-open" onclick="scopeMove(${i},-1)" title="Move up">↑</button>` : ''}
+        ${i < scopes.length - 1 ? `<button type="button" class="btn-job-open" onclick="scopeMove(${i},1)" title="Move down">↓</button>` : ''}
+        ${scopes.length > 1 ? `<button type="button" class="btn-job-open" onclick="scopeRemove(${i})">Remove</button>` : ''}
+      </div></div>`).join('');
+  if (typeof ppDecorate === 'function') ppDecorate();
+  box.querySelectorAll('textarea').forEach(scopeGrow);
+  scopesPillUpdate();
+}
+function scopeGrow(ta) { if (!ta) return; ta.style.height = 'auto'; ta.style.height = Math.min(Math.max(ta.scrollHeight + 2, 110), 520) + 'px'; } // fits the text, up to a point
+window.scopeGrow = scopeGrow;
+function scopesPillUpdate() { const el = document.getElementById('scopesPill'); if (el) el.textContent = scopes.length + (scopes.length === 1 ? ' scope · ' : ' scopes · ') + fmt(writtenTotal()); }
+function scopeSet(i, k, v) { if (!scopes[i]) return; scopes[i][k] = v; if (k !== 'body') calculate(); else scopesPillUpdate(); }
+function scopePriceBlur(i, el) { if (!scopes[i]) return; const n = parseMoney(el.value); scopes[i].price = moneyField(n); el.value = scopes[i].price; calculate(); }
+function scopeAdd() { scopes.push(scopeNew()); renderScopes(); calculate(); const t = document.querySelectorAll('#scopesList .scope-title'); if (t.length) t[t.length - 1].focus(); }
+function scopeRemove(i) {
+  const x = scopes[i]; if (!x) return;
+  if ((x.title.trim() || x.body.trim() || parseMoney(x.price)) && !confirm('Remove Scope ' + (i + 1) + (x.title.trim() ? ' (' + x.title.trim() + ')' : '') + '?')) return;
+  scopes.splice(i, 1); if (!scopes.length) scopes.push(scopeNew()); renderScopes(); calculate();
+}
+function scopeMove(i, d) { const j = i + d; if (j < 0 || j >= scopes.length) return; [scopes[i], scopes[j]] = [scopes[j], scopes[i]]; renderScopes(); calculate(); }
+function breakdownToggle(on) { breakdownOn = !!on; applyPricingModeUI(); calculate(); }
+function breakdownInput() {
+  const g = id => (document.getElementById(id) || {}).value || '';
+  breakdownVals = { materials: g('bdMaterials'), shopLabor: g('bdShop'), fieldLabor: g('bdField') };
+  calculate();
+}
+// The Bid Summary + total for a written bid.
+
+// ═════════════════════════════════════════════════
+// SAVED PARAGRAPHS — repeat text (disclaimers, process descriptions) dropped into a scope with one tap.
+// Stored in shopSettings/paragraphs: everyone can insert; owner logins can save, rename and delete.
+// ═════════════════════════════════════════════════
+const PP = { list: [], loaded: false, loading: null, openFor: null };
+const PP_STARTERS = [
+  { name: 'Damage disclaimer', text: "We take every precaution not to damage any surrounding substrates in these situations, but the glass is badly broken and bonded in place, so we are forced to cut and break it out in pieces, which can cause falling glass that we can't control. We move what we can, and we cover and protect all nearby substrates that can't be moved. We are extremely experienced at this and collateral damage rarely occurs, but due to safety concerns of bodily harm to the installers we can't guarantee against it." },
+  { name: 'Moisture barrier + wet seal', text: "We will then install a new moisture barrier and install the new window frame. At this point we always add our secondary polyurethane wet seal around the new window frame and moisture barrier for added protection." },
+  { name: 'Stucco by others', text: "Once that phase is complete our stucco contractor will follow behind us about 2 days after us (to allow our seals to fully cure/dry) and they will re-lath, re-stucco and texture to match the existing finish. The new stucco will have to be painted to match; NO painting is included." },
+  { name: 'Framing damage — not included', text: "PLEASE NOTE:\nOnce we complete all demo we will thoroughly inspect the wood framing within the walls for water damage and rot. If we discover any damage, we will photograph, document and discuss with you the method and cost to rebuild the opening before we start any additional repairs. The cost of any re-building IS NOT included in this bid." },
+];
+const ppOwner = () => window._currentUserRole !== 'employee';
+async function ppLoad(force) {
+  if (PP.loaded && !force) return PP.list;
+  if (PP.loading && !force) return PP.loading;
+  PP.loading = (async () => {
+    try {
+      const snap = await window._getDoc(window._doc(window._db, 'shopSettings', 'paragraphs'));
+      const raw = snap.exists() && Array.isArray(snap.data().list) ? snap.data().list : [];
+      PP.list = raw.filter(x => x && typeof x.text === 'string').slice(0, 100).map(x => ({ id: isSafeId(x.id) ? x.id : 'p' + uid(), name: String(x.name || 'Untitled').slice(0, 60), text: String(x.text).slice(0, 5000) }));
+    } catch (e) { console.error('Saved paragraphs could not be loaded:', e); }
+    PP.loaded = true; PP.loading = null; return PP.list;
+  })();
+  return PP.loading;
+}
+async function ppSave(list) {
+  if (!ppOwner()) { showToast('Only the owner login can change saved paragraphs', 'error'); return false; }
+  try { await window._setDoc(window._doc(window._db, 'shopSettings', 'paragraphs'), { list, updatedAt: new Date().toISOString() }); PP.list = list; return true; }
+  catch (e) { console.error(e); showToast('Could not save the paragraphs — try again', 'error'); return false; }
+}
+function ppDecorate() {
+  document.querySelectorAll('#scopesList .pp-slot').forEach(sl => {
+    const i = +sl.dataset.i;
+    sl.innerHTML = `<button type="button" class="btn-job-open" onclick="ppToggle(event,${i})">＋ Insert saved paragraph ▾</button>`;
+  });
+}
+function ppClose() { document.querySelectorAll('.pp-menu').forEach(m => m.remove()); PP.openFor = null; }
+async function ppToggle(e, i) {
+  e.stopPropagation();
+  if (PP.openFor === i) { ppClose(); return; }
+  ppClose(); PP.openFor = i;
+  const slot = document.querySelector(`#scopesList .pp-slot[data-i="${i}"]`); if (!slot) return;
+  const m = document.createElement('div'); m.className = 'pp-menu'; m.onclick = ev => ev.stopPropagation();
+  m.innerHTML = '<div class="pp-empty">Loading…</div>'; slot.parentElement.appendChild(m);
+  await ppLoad();
+  if (PP.openFor !== i) return;
+  const owner = ppOwner();
+  m.innerHTML = (PP.list.length
+      ? PP.list.map((p, k) => `<button type="button" class="pp-item" onclick="ppInsert(${i},${k})"><b>${escapeHtml(p.name)}</b><small>${escapeHtml(p.text.replace(/\s+/g, ' ').slice(0, 70))}${p.text.length > 70 ? '…' : ''}</small></button>`).join('')
+      : `<div class="pp-empty">No saved paragraphs yet.${owner ? ' Highlight text in a scope and choose “Save highlighted text”, or add the starters below.' : ''}</div>`) +
+    (owner ? `<div class="pp-sep"></div><button type="button" class="pp-act" onclick="ppSaveSelection(${i})">＋ Save highlighted text as a paragraph</button>` +
+      (PP.list.length ? `<button type="button" class="pp-act" onclick="ppManage()">Rename or delete…</button>` : `<button type="button" class="pp-act" onclick="ppAddStarters(${i})">Add 4 starters from Chris's bids</button>`) : '');
+}
+function ppTextarea(i) { return document.querySelector(`#scopesList .scope[data-sid="${scopes[i] && scopes[i].id}"] textarea`); }
+function ppInsert(i, k) {
+  const p = PP.list[k], ta = ppTextarea(i); if (!p || !ta || !scopes[i]) return;
+  const v = ta.value, a = ta.selectionStart ?? v.length, b = ta.selectionEnd ?? a;
+  const before = v.slice(0, a), after = v.slice(b);
+  const pre = before && !/\n\n?$/.test(before) ? '\n' : '', post = after && !/^\n/.test(after) ? '\n' : '';
+  ta.value = before + pre + p.text + post + after;
+  const pos = (before + pre + p.text).length; ta.focus(); ta.setSelectionRange(pos, pos);
+  scopes[i].body = ta.value; scopeGrow(ta); ppClose(); scopesPillUpdate();
+  showToast('Inserted “' + p.name + '” — edit it for this job if needed');
+}
+async function ppSaveSelection(i) {
+  const ta = ppTextarea(i); if (!ta) return;
+  const text = ta.value.slice(ta.selectionStart, ta.selectionEnd).trim();
+  if (!text) { ppClose(); showToast('First highlight the text you want to save in this scope\'s description', 'error'); return; }
+  const name = (prompt('Short name for this paragraph (e.g. “Damage disclaimer”):', text.split(/\s+/).slice(0, 4).join(' ')) || '').trim().slice(0, 60);
+  if (!name) return;
+  if (await ppSave(PP.list.concat([{ id: 'p' + uid(), name, text: text.slice(0, 5000) }]))) { ppClose(); showToast('✓ Saved “' + name + '” — it\'s in the Insert list for everyone'); }
+}
+async function ppAddStarters(i) {
+  if (await ppSave(PP_STARTERS.map(x => ({ id: 'p' + uid(), name: x.name, text: x.text })))) { ppClose(); showToast('✓ Added 4 starter paragraphs — edit them under “Rename or delete…”'); ppToggle({ stopPropagation(){} }, i); }
+}
+function ppManage() {
+  ppClose();
+  const draft = PP.list.map(p => Object.assign({}, p));
+  const render = () => hwModal(`
+    <div style="display:flex;justify-content:space-between;align-items:center;"><div class="dr-ptitle" style="margin:0">Saved paragraphs</div><button class="btn-remove" onclick="hwClose()">✕</button></div>
+    <div class="dr-hint" style="margin:.4rem 0 .7rem">Changes apply to future inserts only — bids that already have the text keep it.</div>
+    <div style="max-height:60vh;overflow:auto;display:flex;flex-direction:column;gap:.7rem">
+      ${draft.map((p, k) => `<div style="border:1px solid var(--border);border-radius:9px;padding:.6rem">
+        <div style="display:flex;gap:.4rem;align-items:center"><input type="text" maxlength="60" value="${escapeHtml(p.name)}" oninput="PP._draft[${k}].name=this.value" style="flex:1"><button class="btn-job-open" onclick="PP._del(${k})">Delete</button></div>
+        <textarea oninput="PP._draft[${k}].text=this.value" style="width:100%;min-height:80px;margin-top:.4rem;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:.5rem">${escapeHtml(p.text)}</textarea></div>`).join('') || '<div class="dr-hint">None left.</div>'}
+    </div>
+    <div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:.9rem"><button class="btn-job-open" onclick="hwClose()">Cancel</button><button class="btn-save-job" onclick="PP._commit()">Save</button></div>`);
+  PP._draft = draft;
+  PP._del = k => { const p = draft[k]; if (p && confirm('Delete “' + p.name + '”?')) { draft.splice(k, 1); render(); } };
+  PP._commit = async () => { const clean = draft.filter(p => String(p.text || '').trim()).map(p => ({ id: p.id, name: String(p.name || 'Untitled').trim().slice(0, 60) || 'Untitled', text: String(p.text).slice(0, 5000) })); if (await ppSave(clean)) { hwClose(); showToast('✓ Saved paragraphs updated'); } };
+  render();
+}
+document.addEventListener('click', ppClose);
+document.addEventListener('focusin', e => { if (PP.openFor !== null && !(e.target.closest && e.target.closest('.pp-menu'))) ppClose(); }); // back to typing → menu closes
+window.ppToggle = ppToggle; window.ppInsert = ppInsert; window.ppSaveSelection = ppSaveSelection; window.ppAddStarters = ppAddStarters; window.ppManage = ppManage; window.PP = PP;
+
+function calculateWritten() {
+  const grand = writtenTotal();
+  const lines = breakdownOn
+    ? [['Materials', breakdownVals.materials], ['Shop labor', breakdownVals.shopLabor], ['Field labor', breakdownVals.fieldLabor]].filter(([, v]) => parseMoney(v)).map(([d, v]) => [d, parseMoney(v)])
+    : scopes.map((x, i) => [/^scope\b/i.test(x.title.trim()) ? x.title.trim() : 'Scope ' + (i + 1) + (x.title.trim() ? ' — ' + x.title.trim() : ''), parseMoney(x.price)]); // Chris often numbers his own titles
+  document.getElementById('breakdown').innerHTML =
+    (lines.length ? lines.map(([d, v]) => `<div class="line-item"><span>${escapeHtml(d)}</span><span>${v ? fmt(v) : '—'}</span></div>`).join('') : '<div class="line-item"><span style="color:var(--muted)">No scopes yet</span><span>—</span></div>') +
+    (depositRequired ? `<div class="divider"></div><div class="line-item" style="color:var(--accent);"><span>50% Deposit Required</span><span>${fmt(grand * 0.5)}</span></div>`
+                     : `<div class="divider"></div><div class="line-item" style="color:#7ab8e8;"><span>Terms</span><span>No Deposit Required</span></div>`) +
+    `<div class="line-item" style="color:var(--muted);font-size:.78rem;margin-top:.3rem"><span>What you type is what the customer pays — margin and surcharge aren't added to written scopes.</span><span></span></div>`;
+  const gv = document.getElementById('grandTotal');
+  gv.textContent = fmt(grand);
+  scopesPillUpdate();
+}
+window.setPricingMode = setPricingMode; window.scopeSet = scopeSet; window.scopePriceBlur = scopePriceBlur; window.scopeAdd = scopeAdd;
+window.scopeRemove = scopeRemove; window.scopeMove = scopeMove; window.breakdownToggle = breakdownToggle; window.breakdownInput = breakdownInput;
+
 function calculate() {
+  if (pricingMode === 'written') { calculateWritten(); return; }
   const taxRate    = 0; // AZ MRRA — tax paid to suppliers on materials, not charged separately on the invoice
   const glassTotal = totalGlass();
   const hwTotal    = totalHardware();
@@ -3589,6 +3868,8 @@ window.newBidFromHeader = newBidFromHeader;
 function resetBid() {
   if (!confirm('Start a new bid? This will clear everything.')) return false;
   optionStates = null; activeOptionIdx = 0;
+  pricingMode = 'calc'; scopes = []; breakdownOn = false; breakdownVals = { materials: '', shopLabor: '', fieldLabor: '' };
+  applyPricingModeUI();
 
   pieces=[]; hardware=[]; labor=[]; extras=[];
   currentJobId = null;
@@ -3699,15 +3980,20 @@ function renderBidPdfPage(doc, opt) {
   const rightLines = [site && (jloc ? 'Job site: ' + site : site), jloc].filter(Boolean);
   font(10, 'bold');
   const jobTitle = jdesc ? doc.splitTextToSize(jdesc, R - (pageW / 2 + 10)) : [];
-  const bandH = 24 + Math.max(leftLines.length * 15, (jobTitle.length - 1) * 13 + rightLines.length * 15) + 12;
+  // long lines (a full address, two emails) wrap onto a second line instead of being cut off
+  font(9);
+  const wrapL = leftLines.flatMap(t => doc.splitTextToSize(t, pageW / 2 - M - 10).slice(0, 2));
+  const wrapR = rightLines.flatMap(t => doc.splitTextToSize(t, R - (pageW / 2 + 10)).slice(0, 2));
+  font(10, 'bold');
+  const bandH = 24 + Math.max(wrapL.length * 15, (jobTitle.length - 1) * 13 + wrapR.length * 15) + 12;
   doc.setFillColor(236, 238, 242); doc.rect(0, y, pageW, bandH, 'F');
   let ly = y + 20, ry = y + 20;
   font(10, 'bold'); gray(40);
   if (cname) doc.text((bo ? 'Bill to: ' : 'Customer: ') + cname, M, ly);
   if (jobTitle.length) { doc.text(jobTitle, pageW / 2 + 10, ry); ry += (jobTitle.length - 1) * 13; }
   font(9); gray(90);
-  leftLines.forEach(t => { ly += 15; doc.text(doc.splitTextToSize(t, pageW / 2 - M - 10)[0], M, ly); });
-  rightLines.forEach(t => { ry += 15; doc.text(doc.splitTextToSize(t, R - (pageW / 2 + 10))[0], pageW / 2 + 10, ry); });
+  wrapL.forEach(t => { ly += 15; doc.text(t, M, ly); });
+  wrapR.forEach(t => { ry += 15; doc.text(t, pageW / 2 + 10, ry); });
   y += bandH + 22;
 
   // ── option heading (multi-option bids) ──
@@ -3718,41 +4004,76 @@ function renderBidPdfPage(doc, opt) {
     y += 10;
   }
 
-  // ── glass / hardware (left) + drawing (right, only if one was picked) ──
-  const draw = PDF_DRAWING;
-  const dW = 238, colW = draw ? R - M - dW - 18 : R - M;
-  const topY = y;
-  let dH = 0;
-  if (draw) {
-    const innerW = dW - 12, innerH = Math.min(205, Math.max(120, innerW * draw.h / draw.w));
-    const s = Math.min(innerW / draw.w, (innerH) / draw.h), iw = draw.w * s, ih = draw.h * s;
-    dH = ih + 30;
-    doc.setDrawColor(215, 215, 215); doc.setFillColor(250, 250, 251); doc.setLineWidth(0.5);
-    doc.roundedRect(R - dW, topY - 10, dW, dH, 6, 6, 'FD');
-    font(7); gray(130); doc.text('DRAWING (not to scale)', R - dW + 10, topY + 3);
-    doc.addImage(draw.dataUrl, 'JPEG', R - dW + (dW - iw) / 2, topY + 10, iw, ih, undefined, 'FAST');
+  if (pricingMode === 'written') {
+    // ── written scopes: bold title + price, then the paragraphs as typed ──
+    label('Scope of work', M, y, R - M); y += 22;
+    const list = scopes.filter(x => x.title.trim() || x.body.trim() || parseMoney(x.price));
+    list.forEach((x, idx) => {
+      brk(44);
+      const price = parseMoney(x.price);
+      font(10.5, 'bold'); gray(30);
+      const tl = doc.splitTextToSize(x.title.trim() || ('Scope ' + (idx + 1)), R - M - (breakdownOn || !price ? 0 : 110));
+      doc.text(tl, M, y);
+      if (!breakdownOn && price) doc.text(fmt(price), R, y, { align: 'right' });
+      y += tl.length * 14 + 3;
+      x.body.split('\n').forEach(par => {
+        const t = par.replace(/\s+$/, '');
+        if (!t.trim()) { y += 5; return; }
+        const sub = t.trim().length < 70 && /:$/.test(t.trim()); // "On [2] of the openings:" → bold sub-heading
+        font(9.5, sub ? 'bold' : 'normal'); gray(sub ? 40 : 60);
+        doc.splitTextToSize(t, R - M).forEach(line => { brk(13); doc.text(line, M, y); y += 13; });
+        y += 3;
+      });
+      y += 8;
+      if (idx < list.length - 1) { brk(14); doc.setDrawColor(228, 228, 228); doc.setLineWidth(0.5); doc.line(M, y - 6, R, y - 6); y += 8; }
+    });
+    if (breakdownOn) {
+      const rows = [['Materials', breakdownVals.materials], ['Shop labor', breakdownVals.shopLabor], ['Field labor', breakdownVals.fieldLabor]].filter(([, v]) => parseMoney(v));
+      if (rows.length) {
+        brk(20 + rows.length * 16);
+        doc.setDrawColor(210, 210, 210); doc.setLineWidth(0.5); doc.line(pageW / 2, y - 4, R, y - 4); y += 8;
+        rows.forEach(([d, v]) => { font(9.5); gray(70); doc.text(d, pageW / 2, y); doc.text(fmt(parseMoney(v)), R, y, { align: 'right' }); y += 16; });
+        y += 6;
+      }
+    }
+    y += 6;
+  } else {
+    // ── glass / hardware (left) + drawing (right, only if one was picked) ──
+    const draw = PDF_DRAWING;
+    const dW = 238, colW = draw ? R - M - dW - 18 : R - M;
+    const topY = y;
+    let dH = 0;
+    if (draw) {
+      const innerW = dW - 12, innerH = Math.min(205, Math.max(120, innerW * draw.h / draw.w));
+      const s = Math.min(innerW / draw.w, (innerH) / draw.h), iw = draw.w * s, ih = draw.h * s;
+      dH = ih + 30;
+      doc.setDrawColor(215, 215, 215); doc.setFillColor(250, 250, 251); doc.setLineWidth(0.5);
+      doc.roundedRect(R - dW, topY - 10, dW, dH, 6, 6, 'FD');
+      font(7); gray(130); doc.text('DRAWING (not to scale)', R - dW + 10, topY + 3);
+      doc.addImage(draw.dataUrl, 'JPEG', R - dW + (dW - iw) / 2, topY + 10, iw, ih, undefined, 'FAST');
+    }
+    const rowsOut = (items, w) => { font(9.5); gray(50); items.forEach(t => { const ls = doc.splitTextToSize(t, w); brk(ls.length * 13 + 4); doc.text(ls, M, y); y += ls.length * 13 + 2; }); };
+    const glassItems = pieces.filter(p => p.flatPrice || (getPieceW(p) && getPieceH(p))).map(p => {
+      const g = [p.thickness || '', p.glassType].filter(Boolean).join(' ');
+      const parts = [getPieceDisplay(p) + (g ? ' · ' + g : '')];
+      if (getPieceEdgeTotal(p) > 0) parts.push((p.edgeName || 'Polished') + ' edges');
+      const fab = Object.keys(p.fabrications || {}); if (fab.length) parts.push(fab.join(', '));
+      return parts.join(', ');
+    });
+    if (glassItems.length) { label('Glass & Fabrication', M, y, colW); y += 20; rowsOut(glassItems, colW); y += 12; }
+    const hwItems = hardware.map(h => String(h.name || '').trim()).filter(Boolean);
+    if (hwItems.length) {
+      label('Hardware', M, y, colW); y += 20; font(9.5); gray(50);
+      const half = (colW - 14) / 2, twoCol = hwItems.length > 1 && hwItems.every(t => doc.getTextWidth('• ' + t) <= half);
+      if (twoCol) { for (let i = 0; i < hwItems.length; i += 2) { brk(16); doc.text('• ' + hwItems[i], M, y); if (hwItems[i + 1]) doc.text('• ' + hwItems[i + 1], M + half + 14, y); y += 15; } }
+      else rowsOut(hwItems.map(t => '• ' + t), colW);
+      y += 12;
+    }
+    const exItems = extras.map(e => String(e.name || '').trim()).filter(Boolean);
+    if (exItems.length) { label('Additional', M, y, colW); y += 20; rowsOut(exItems.map(t => '• ' + t), colW); y += 12; }
+    if (draw && doc.internal.getCurrentPageInfo().pageNumber === doc.internal.getNumberOfPages()) y = Math.max(y, topY + dH);
+    y += 10;
   }
-  const rowsOut = (items, w) => { font(9.5); gray(50); items.forEach(t => { const ls = doc.splitTextToSize(t, w); brk(ls.length * 13 + 4); doc.text(ls, M, y); y += ls.length * 13 + 2; }); };
-  const glassItems = pieces.filter(p => p.flatPrice || (getPieceW(p) && getPieceH(p))).map(p => {
-    const g = [p.thickness || '', p.glassType].filter(Boolean).join(' ');
-    const parts = [getPieceDisplay(p) + (g ? ' · ' + g : '')];
-    if (getPieceEdgeTotal(p) > 0) parts.push((p.edgeName || 'Polished') + ' edges');
-    const fab = Object.keys(p.fabrications || {}); if (fab.length) parts.push(fab.join(', '));
-    return parts.join(', ');
-  });
-  if (glassItems.length) { label('Glass & Fabrication', M, y, colW); y += 20; rowsOut(glassItems, colW); y += 12; }
-  const hwItems = hardware.map(h => String(h.name || '').trim()).filter(Boolean);
-  if (hwItems.length) {
-    label('Hardware', M, y, colW); y += 20; font(9.5); gray(50);
-    const half = (colW - 14) / 2, twoCol = hwItems.length > 1 && hwItems.every(t => doc.getTextWidth('• ' + t) <= half);
-    if (twoCol) { for (let i = 0; i < hwItems.length; i += 2) { brk(16); doc.text('• ' + hwItems[i], M, y); if (hwItems[i + 1]) doc.text('• ' + hwItems[i + 1], M + half + 14, y); y += 15; } }
-    else rowsOut(hwItems.map(t => '• ' + t), colW);
-    y += 12;
-  }
-  const exItems = extras.map(e => String(e.name || '').trim()).filter(Boolean);
-  if (exItems.length) { label('Additional', M, y, colW); y += 20; rowsOut(exItems.map(t => '• ' + t), colW); y += 12; }
-  if (draw && doc.internal.getCurrentPageInfo().pageNumber === doc.internal.getNumberOfPages()) y = Math.max(y, topY + dH);
-  y += 10;
 
   // ── notes & exclusions ──
   const notes = val('bidNotes'), excl = val('bidExclusions');
@@ -3913,10 +4234,10 @@ function renderBidOptionsSummaryPage(doc, rows) {
 async function saveBidPDF() {
   try {
     await pdfLogoReady();
-    PDF_DRAWING = await pdfDrawingImage(((document.getElementById('bidPdfDrawing') || {}).value) || '');
+    PDF_DRAWING = pricingMode === 'written' ? null : await pdfDrawingImage(((document.getElementById('bidPdfDrawing') || {}).value) || ''); // written bids: no drawing
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ unit:'pt', format:'letter', compress: true });
-    if (!optionStates || optionStates.length < 2) {
+    if (pricingMode === 'written' || !optionStates || optionStates.length < 2) {
       renderBidPdfPage(doc, null);
     } else {
       syncLiveToActiveOption();
@@ -4552,8 +4873,13 @@ function buildSnapshotCore() {
     lineItems.push({ description: e.name || 'Additional Cost', amount: Math.round(base * glassMkup * 100) / 100 });
   });
 
+  const written = pricingMode === 'written';
   return {
     type: 'bid',
+    pricingMode: written ? 'written' : 'calc',
+    scopes: written ? scopes.map(x => ({ id: x.id, title: x.title.trim(), body: x.body.replace(/\s+$/, ''), price: Math.round(parseMoney(x.price) * 100) / 100 })) : [],
+    breakdownOn: written && breakdownOn,
+    breakdown: written && breakdownOn ? { materials: parseMoney(breakdownVals.materials), shopLabor: parseMoney(breakdownVals.shopLabor), fieldLabor: parseMoney(breakdownVals.fieldLabor) } : null,
     customer: document.getElementById('customerName').value.trim() || 'Unnamed',
     phone:    document.getElementById('customerPhone').value.trim(),
     email:    document.getElementById('customerEmail').value.trim(),
@@ -4565,8 +4891,8 @@ function buildSnapshotCore() {
     jobSiteName: billOtherOn() ? document.getElementById('jobSiteName').value.trim() : '',
     customerId: linkedCustomerId || null,
     date:     document.getElementById('bidDate').value,
-    total:    grand,
-    lineItems,
+    total:    written ? writtenTotal() : grand,
+    lineItems: written ? writtenLineItems() : lineItems,
     status:   'bid',
     notes:    document.getElementById('bidNotes').value.trim(),
     exclusions: document.getElementById('bidExclusions').value.trim(),
@@ -4576,10 +4902,10 @@ function buildSnapshotCore() {
     validUntil: (document.getElementById('bidValidUntil') || {}).value || null,
     pdfDrawingId: (document.getElementById('bidPdfDrawing') || {}).value || null,
     person:   activePerson,
-    pieces:   JSON.parse(JSON.stringify(pieces)),
-    hardware: JSON.parse(JSON.stringify(hardware)),
-    labor:    JSON.parse(JSON.stringify(labor)),
-    extras:   JSON.parse(JSON.stringify(extras)),
+    pieces:   written ? [] : JSON.parse(JSON.stringify(pieces)),
+    hardware: written ? [] : JSON.parse(JSON.stringify(hardware)),
+    labor:    written ? [] : JSON.parse(JSON.stringify(labor)),
+    extras:   written ? [] : JSON.parse(JSON.stringify(extras)),
     savedAt:  new Date().toISOString(),
   };
 }
@@ -5077,6 +5403,12 @@ function openJob(id) {
     } else {
       optionStates = null; activeOptionIdx = 0;
     }
+    pricingMode = job.pricingMode === 'written' ? 'written' : 'calc';
+    scopes = cleanScopes(job.scopes); if (pricingMode === 'written' && !scopes.length) scopes = [scopeNew()];
+    breakdownOn = pricingMode === 'written' && !!job.breakdownOn;
+    const bdv = job.breakdown || {};
+    breakdownVals = { materials: moneyField(+bdv.materials || 0), shopLabor: moneyField(+bdv.shopLabor || 0), fieldLabor: moneyField(+bdv.fieldLabor || 0) };
+    applyPricingModeUI();
     depositRequired = job.depositRequired !== undefined ? job.depositRequired : true;
     const depBtn = document.getElementById('depositToggleBtn');
     const depLabel = document.getElementById('depositLabel');
@@ -6807,6 +7139,7 @@ function drSplitInches(v) {
   return { whole: String(whole), frac };
 }
 function drSendToBid() {
+  if (typeof pricingMode !== 'undefined' && pricingMode === 'written') { showToast('The bid on the Bid tab is set to Written scopes — switch it to Calculator first', 'error'); return; }
   const ps = drPanels();
   if (!ps.length) { showToast('Nothing to send — add panels first', 'error'); return; }
   const marks = DR.cur.objects.filter(o => o.type === 'marker');
@@ -7117,7 +7450,7 @@ function tdJobActions(job) {
   const coA = typeof coJobActions === 'function' ? coJobActions(job) : '';
   if (job.type !== 'bid' || !['accepted', 'invoiced', 'done'].includes(tdStage(job))) return coA;
   const b = (label, fn, title) => `<button class="btn-job-open" onclick="${fn}" title="${escapeHtml(title)}">${label}</button>`, ic = n => `<svg class="ic" aria-hidden="true"><use href="#ic-${n}"/></svg>`;
-  let h = b(ic('file') + 'Order sheet', `tdOrderSheetForJob('${job.id}')`, 'Download the glass order sheet for this job');
+  let h = job.pricingMode === 'written' ? '' : b(ic('file') + 'Order sheet', `tdOrderSheetForJob('${job.id}')`, 'Download the glass order sheet for this job'); // written bids have no glass pieces to order from
   if (!job.glassOrderedAt) h += b(ic('box') + 'Ordered', `tdOrderedDialog('${job.id}')`, 'Mark the materials as ordered and when they are expected');
   else if (!job.materialsInAt) {
     h += b(ic('box') + 'Materials in', `tdSet('${job.id}','materialsInAt','now')`, 'Everything is here — ready to schedule');
