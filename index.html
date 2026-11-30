@@ -1607,13 +1607,6 @@ onAuthStateChanged(auth, async user => {
             <label>Price valid until</label>
             <input type="date" id="bidValidUntil">
           </div>
-          <div class="field" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:flex-end;">
-            <label>Pricing Person</label>
-            <div style="display:flex;gap:0.4rem;">
-              <button id="chipChris" class="person-chip active-chris" onclick="setActivePerson('chris')"><div class="person-dot"></div>Chris</button>
-              <button id="chipJessica" class="person-chip" onclick="setActivePerson('jessica')"><div class="person-dot"></div>Jessica</button>
-            </div>
-          </div>
         </div>
       </div>
 
@@ -1744,6 +1737,8 @@ onAuthStateChanged(auth, async user => {
             <label style="font-size:0.7rem;">Surcharge %</label>
             <input type="number" id="bidSurcharge" placeholder="0" min="0" step="0.1" oninput="calculate()" style="background:var(--surface2);border:1px solid rgba(255,255,255,0.15);border-radius:6px;color:var(--text);font-family:'DM Mono',monospace;font-size:0.95rem;padding:0.5rem 0.75rem;width:100%;outline:none;">
           </div>
+          <div class="pm-hint" id="jessicaHint" style="width:100%;margin-top:.1rem">Glass, edging and fabrication prices are <b>supplier cost</b>. For double pricing on those (Jessica's price), set <b>Surcharge</b> to 100 + your margin.</div>
+          <div class="pm-hint" id="legacyJessicaNote" style="width:100%;margin-top:0;display:none;color:#e8c27a">This bid was saved with the old Jessica (2×) pricing — it keeps those prices.</div>
         </div>
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.5rem;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:8px;padding:0.55rem 0.8rem;">
           <div>
@@ -2042,8 +2037,8 @@ onAuthStateChanged(auth, async user => {
             <tr><td>Labor</td><td>Not added</td><td>Not added</td></tr>
           </table>
           <p>No sales tax is added to the total.</p>
-          <h4>Pricing person (Chris / Jessica)</h4>
-          <p>The two chips near the top of Job Info choose who is pricing the job. Jessica's chip <b>doubles the edge and fabrication prices</b>. Glass rates are not affected.</p>
+          <h4>Supplier prices and double pricing</h4>
+          <p>Glass, edging and fabrication prices in the app are <b>supplier cost</b>. For double pricing on those (what used to be Jessica's chip), set <b>Surcharge</b> to <b>100 + your margin</b> — e.g. margin 35 → surcharge 135. The note under the margin box shows the exact number. Hardware and labor aren't doubled. Bids saved earlier with Jessica's chip still open at their saved prices.</p>
           <h4>Deposit</h4>
           <p>The <b>Deposit</b> button in the Bid Summary is on by default: a 50% deposit line shows on the bid, the PDF and the customer's approval page. Turn it off and that line goes away.</p>
         </div>
@@ -2191,7 +2186,7 @@ onAuthStateChanged(auth, async user => {
           <ul>
             <li>The <b><svg class="ic" aria-hidden="true"><use href="#ic-cal"/></svg>Schedule</b> tab shows two weeks at a time: everything on the company Google Calendar (including deliveries and pickups you add by hand) plus the app's materials and install dates.</li>
             <li><b>Order glass — [customer]</b> is added to the Google Calendar when a bid is approved (online or with Customer said yes). It moves to <b>today</b> every morning until someone marks the glass <b>Ordered</b> in the app, and says how long it's been waiting. Marking it installed, undoing the approval or deleting the job also removes it.</li>
-            <li><b>Install — [customer]</b> is added when you set an install date: a 3-hour block if you set a time, otherwise all day, with the address, phone and job in the notes. Change or clear the date in the app and the event moves or disappears. Don't move app events in Google — change them in the app.</li>
+            <li><b>Install — [customer]</b> is added when you set an install date: a 3-hour block if you set a time, otherwise all day, with the address, phone, job and what's being installed (the glass and hardware, or a written bid's scopes — no prices) in the notes. Change or clear the date in the app and the event moves or disappears. Don't move app events in Google — change them in the app.</li>
             <li>Deliveries and pickups are still added to the calendar by hand.</li>
           </ul>
         </div>
@@ -3838,6 +3833,10 @@ function calculate() {
     ${laborTotal > 0 ? `<div class="divider"></div>${laborLines}<div class="line-item" style="color:#7ab8e8;font-size:0.8rem;"><span>Labor Total (not taxed)</span><span>${fmt(laborTotal)}</span></div>` : ''}
     ${depositRequired ? `<div class="divider"></div><div class="line-item" style="color:var(--accent);"><span>50% Deposit Required</span><span>${fmt(grand*0.5)}</span></div>` : `<div class="divider"></div><div class="line-item" style="color:#7ab8e8;"><span>Terms</span><span>No Deposit Required</span></div>`}`;
 
+  const jh = document.getElementById('jessicaHint');
+  if (jh) jh.innerHTML = `Glass, edging and fabrication prices are <b>supplier cost</b>. For double pricing on those (Jessica's price), set <b>Surcharge</b> to 100 + your margin` +
+    (marginPct ? ` — with your ${marginPct}% margin, that's <b>${Math.round((100 + marginPct) * 100) / 100}</b>.` : ' — with no margin, that\'s <b>100</b>.') +
+    (activePerson !== 'jessica' && surchargePct && Math.abs(surchargePct - (100 + marginPct)) < 0.001 ? ' <span style="color:var(--green)">✓ Set</span>' : '');
   const gv = document.getElementById('grandTotal');
   gv.textContent = fmt(grand);
   gv.classList.remove('updated');
@@ -3870,6 +3869,7 @@ function resetBid() {
   optionStates = null; activeOptionIdx = 0;
   pricingMode = 'calc'; scopes = []; breakdownOn = false; breakdownVals = { materials: '', shopLabor: '', fieldLabor: '' };
   applyPricingModeUI();
+  activePerson = 'chris'; pricingState.person = 'chris'; { const jn = document.getElementById('legacyJessicaNote'); if (jn) jn.style.display = 'none'; } // a new bid never carries over an old Jessica-priced bid's 2×
 
   pieces=[]; hardware=[]; labor=[]; extras=[];
   currentJobId = null;
@@ -4570,12 +4570,13 @@ let activePerson = 'chris';
 // Returns 2 for Jessica, 1 for Chris — applied to edging and fabrication prices
 function personMultiplier() { return activePerson === 'jessica' ? 2 : 1; }
 
+// The Chris/Jessica chips are gone (v39): new bids are always supplier pricing, and double pricing is done with
+// Surcharge (see the hint in the Bid Summary). Bids saved earlier under Jessica still open at their saved 2× prices.
 function setActivePerson(p) {
-  activePerson = p;
-  // Also sync the pricing tab person selector
+  activePerson = p === 'jessica' ? 'jessica' : 'chris';
+  p = activePerson;
   pricingState.person = p;
-  document.getElementById('chipChris').className   = 'person-chip' + (p==='chris'?' active-chris':'');
-  document.getElementById('chipJessica').className = 'person-chip' + (p==='jessica'?' active-jessica':'');
+  const jn = document.getElementById('legacyJessicaNote'); if (jn) jn.style.display = p === 'jessica' ? '' : 'none';
   // If pricing tab is mid-flow, re-render glass types with new prices
   if (pricingState.glassType) renderGlassTypeStep();
   else if (pricingState.treatment) renderGlassTypeStep();
