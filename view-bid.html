@@ -351,6 +351,11 @@
           <div style="font-size:1.1rem;font-weight:600;">${escapeHtml(view.customer || 'Customer')}</div>
           ${view.jobDesc ? `<div style="color:var(--muted);font-size:0.85rem;margin-top:0.25rem;">${escapeHtml(view.jobDesc)}</div>` : ''}
         </div>
+        ${Array.isArray(view.scopes) && view.scopes.length ? `<div class="card">
+          <div class="card-label">Scope of work</div>
+          ${view.scopes.map(sc => `<div class="row"><span>${escapeHtml(sc.title)}</span><span>${fmt(sc.amount || 0)}</span></div>`).join('')}
+          <div style="color:var(--muted);font-size:0.78rem;margin-top:0.4rem;">The full description of each part of the job is on the bid PDF we sent you.</div>
+        </div>` : ''}
         <div class="card">
           <div class="row total">
             <span style="display:flex;align-items:baseline;gap:0.5rem;flex-wrap:wrap;">
