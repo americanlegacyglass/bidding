@@ -369,7 +369,9 @@ onAuthStateChanged(auth, async user => {
   .btn-add.flat { color:#7ed4a0; border-color:rgba(126,212,160,0.45); background:rgba(126,212,160,0.07); }
   .btn-add.flat:hover { background:rgba(126,212,160,0.14); }
 
-  /* ── Tutorial tab ── */
+  /* ── Help (tutorial) — opens over the app from the Help button ── */
+  .tut-overlay { display:none; position:fixed; inset:0; z-index:200; background:rgba(0,0,0,.65); overflow-y:auto; padding:1.5rem .75rem 3rem; }
+  .tut-overlay.open { display:block; }
   .tut { max-width:760px; margin:0 auto; }
   .tut-intro { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:1.1rem 1.25rem; margin-bottom:1rem; }
   .tut-title { font-family:'Bebas Neue',sans-serif; font-size:1.8rem; letter-spacing:0.05em; line-height:1.1; }
@@ -452,14 +454,25 @@ onAuthStateChanged(auth, async user => {
   .hw-erow input, .hw-erow select, .hw-box input[type=number] { background:var(--surface2); border:1px solid var(--border); border-radius:6px; color:var(--text); padding:.35rem .45rem; font-family:'DM Sans',sans-serif; font-size:.8rem; min-width:0; }
   .hw-erow input[data-f=name] { flex:1; }
   .sh-card:disabled, .hw-box button:disabled { opacity:.4; cursor:default; }
-  .td-widgets { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:.5rem; margin:.2rem 0 .8rem; }
-  .td-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; color:var(--text); cursor:pointer; padding:.6rem .7rem; text-align:left; display:flex; flex-direction:column; gap:.15rem; font-family:'DM Sans',sans-serif; }
-  .td-card .td-n { font-family:'Bebas Neue',sans-serif; font-size:1.7rem; line-height:1; color:var(--invoice-accent); }
-  .td-card .td-t { font-size:.74rem; color:var(--text); }
+  .dash-head { display:flex; align-items:baseline; justify-content:space-between; gap:1rem; flex-wrap:wrap; margin:.2rem 0 .55rem; }
+  .dash-title { font-family:'DM Sans',sans-serif; font-size:1rem; font-weight:600; color:var(--text); }
+  .dash-sum { font-family:'DM Sans',sans-serif; font-size:.8rem; color:var(--muted); }
+  .dash-sum b { color:var(--text); font-weight:600; }
+  .td-widgets { display:flex; flex-wrap:wrap; gap:.4rem; margin:0 0 1.1rem; }
+  .td-clear { font-family:'DM Sans',sans-serif; font-size:.85rem; color:var(--muted); padding:.55rem .1rem; }
+  .dash-more { position:relative; }
+  .dash-more-menu { display:none; position:absolute; right:0; top:calc(100% + 4px); z-index:30; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:.3rem; min-width:170px; box-shadow:0 8px 24px rgba(0,0,0,.4); }
+  .dash-more-menu.open { display:block; }
+  .dash-more-menu button { display:block; width:100%; text-align:left; background:none; border:0; border-radius:5px; color:var(--text); font-family:'DM Sans',sans-serif; font-size:.85rem; padding:.45rem .6rem; cursor:pointer; }
+  .dash-more-menu button:hover { background:var(--surface); }
+  .td-card { background:var(--surface); border:1px solid var(--border); border-radius:999px; color:var(--text); cursor:pointer; padding:.38rem .8rem .38rem .45rem; text-align:left; display:inline-flex; align-items:center; gap:.5rem; font-family:'DM Sans',sans-serif; }
+  .td-card .td-n { font-family:'DM Sans',sans-serif; font-weight:700; font-size:.78rem; line-height:1; min-width:1.45rem; height:1.45rem; padding:0 .35rem; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; background:rgba(224,176,96,.16); color:var(--invoice-accent); }
+  .td-card .td-t { font-size:.82rem; color:var(--text); }
+  .td-card.alert .td-n { background:rgba(224,96,96,.18); }
   .td-card.zero .td-n { color:var(--muted); } .td-card.zero { opacity:.6; }
   .td-card.on { border-color:var(--invoice-accent); box-shadow:0 0 0 1px var(--invoice-accent) inset; }
   .td-card:hover { border-color:var(--accent2); }
-  .td-card.alert { border-color:rgba(224,96,96,.55); } .td-card.alert .td-n { color:#e06060; }
+  .td-card.alert { border-color:rgba(224,96,96,.5); } .td-card.alert .td-n { color:#f07070; }
   /* Six tabs don't fit in one row on a phone: two rows of three instead of cutting one off. */
   @media (max-width: 640px) {
     .tabs { display:grid; grid-template-columns:repeat(3, 1fr); }
@@ -492,7 +505,10 @@ onAuthStateChanged(auth, async user => {
   .sc-empty { color:var(--muted); padding:1.5rem; text-align:center; }
   .sc-banner { border:1px solid rgba(224,160,96,.45); background:rgba(224,160,96,.08); border-radius:10px; padding:.6rem .8rem; font-size:.8rem; margin-bottom:.6rem; }
   #tdNote { font-size:.78rem; color:var(--muted); margin:-.3rem 0 .6rem; }
-  .td-actions { grid-column:1 / -1; flex-basis:100%; display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.5rem; padding-top:.5rem; border-top:1px dashed var(--border); }
+  .td-actions { grid-column:1 / -1; flex-basis:100%; display:flex; flex-wrap:wrap; gap:.15rem .25rem; margin-top:.45rem; padding-top:.4rem; border-top:1px solid var(--border); }
+  /* next-step buttons under a job read as quiet links, not a wall of boxes */
+  .td-actions .btn-job-open { background:none; border-color:transparent; color:var(--muted); font-family:'DM Sans',sans-serif; font-size:.78rem; letter-spacing:0; padding:.28rem .5rem; }
+  .td-actions .btn-job-open:hover { color:var(--text); background:var(--surface2); border-color:var(--border); }
   .td-lab { display:flex; flex-direction:column; gap:.2rem; font-size:.7rem; color:var(--muted); font-family:'DM Mono',monospace; }
   .td-lab input, .td-lab select { background:var(--surface2); border:1px solid var(--border); border-radius:6px; color:var(--text); padding:.4rem .5rem; font-family:'DM Sans',sans-serif; font-size:.82rem; }
 
@@ -1018,7 +1034,7 @@ onAuthStateChanged(auth, async user => {
   .job-person-dot.chris { background: #7ab8e8; }
   .job-person-dot.jessica { background: #e87ab8; }
   .job-name { font-weight: 500; font-size: 0.9rem; }
-  .job-desc { font-size: 0.75rem; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .job-desc { font-size: 0.78rem; color: var(--muted); font-family: 'DM Sans', sans-serif; }
   .job-date { font-family: 'DM Mono', monospace; font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
   .job-amount { font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem; white-space: nowrap; }
   .job-actions { display: flex; gap: 0.35rem; }
@@ -1348,6 +1364,7 @@ onAuthStateChanged(auth, async user => {
     </div>
     <div style="margin-left:auto;display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
       <button id="headerResetBtn" onclick="resetBid()" style="background:none;border:1px solid var(--border);border-radius:8px;color:var(--muted);cursor:pointer;font-family:'DM Mono',monospace;font-size:0.72rem;letter-spacing:0.08em;padding:0.45rem 0.9rem;transition:all 0.15s;white-space:nowrap;" onmouseover="this.style.borderColor='var(--danger)';this.style.color='var(--danger)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">↺ NEW BID</button>
+      <button onclick="openTutorial()" title="How to use this app" style="background:none;border:1px solid var(--border);border-radius:8px;color:var(--muted);cursor:pointer;font-family:'DM Mono',monospace;font-size:0.72rem;letter-spacing:0.08em;padding:0.45rem 0.9rem;transition:all 0.15s;white-space:nowrap;" onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--text)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg>Help</button>
       <button onclick="doLogout()" style="background:none;border:1px solid var(--border);border-radius:8px;color:var(--muted);cursor:pointer;font-family:'DM Mono',monospace;font-size:0.72rem;letter-spacing:0.08em;padding:0.45rem 0.9rem;transition:all 0.15s;white-space:nowrap;" onmouseover="this.style.borderColor='var(--danger)';this.style.color='var(--danger)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">⎋ Logout</button>
     </div>
   </header>
@@ -1366,7 +1383,6 @@ onAuthStateChanged(auth, async user => {
 
     <button class="tab-btn" data-tab="drawing" onclick="switchTab('drawing')"><svg class="ic" aria-hidden="true"><use href="#ic-pen"/></svg>Drawing</button>
 
-    <button class="tab-btn" data-tab="tutorial" onclick="switchTab('tutorial')"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg>Tutorial</button>
   </div>
 
   <!-- SCHEDULE TAB -->
@@ -1385,26 +1401,14 @@ onAuthStateChanged(auth, async user => {
   <!-- DASHBOARD TAB -->
   <div class="tab-panel" id="tab-dashboard">
 
-    <!-- Stats row -->
-    <div class="dash-stats">
-      <div class="stat-card s-bids">
-        <div class="stat-val" id="statBids">0</div>
-        <div class="stat-label">Total Bids</div>
-      </div>
-      <div class="stat-card s-paid">
-        <div class="stat-val" id="statAccepted" style="color:var(--green);">0</div>
-        <div class="stat-label">Accepted</div>
-      </div>
-      <div class="stat-card s-due">
-        <div class="stat-val" id="statValue">$0</div>
-        <div class="stat-label">Total Value</div>
-      </div>
+    <!-- Summary line + what needs attention -->
+    <div class="dash-head">
+      <div class="dash-title">Needs attention</div>
+      <div class="dash-sum"><b id="statBids">0</b> bids · <b id="statAccepted">0</b> approved · <b id="statValue">$0</b> total</div>
     </div>
-
-    <!-- To-do widgets -->
-    <div id="leadBox"></div>
     <div class="td-widgets" id="tdWidgets"></div>
     <div id="tdNote"></div>
+    <div id="leadBox"></div>
 
     <!-- Filters -->
     <div class="dash-filters">
@@ -1416,8 +1420,14 @@ onAuthStateChanged(auth, async user => {
       <input type="text" id="dashSearch" placeholder="Search customer or job…" oninput="renderDashboard()"
         style="margin-left:auto;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.82rem;padding:0.32rem 0.75rem;outline:none;transition:border-color 0.2s;width:200px;"
         onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'">
-      <button onclick="exportAllData()" title="Download every job and customer as a backup file" style="background:none;border:1px solid var(--border);border-radius:6px;color:var(--muted);cursor:pointer;font-family:'DM Mono',monospace;font-size:0.72rem;padding:0.32rem 0.7rem;white-space:nowrap;">⬇ Backup</button>
-      <button id="btnManageStaff" onclick="toggleStaffPanel()" style="display:none;background:none;border:1px solid var(--border);border-radius:6px;color:var(--muted);cursor:pointer;font-family:'DM Mono',monospace;font-size:0.72rem;padding:0.32rem 0.7rem;white-space:nowrap;"><svg class="ic" aria-hidden="true"><use href="#ic-users"/></svg>Manage Staff</button>
+      <div class="dash-more">
+        <button class="filter-btn" onclick="dashMoreToggle(event)" aria-haspopup="true" title="Backup, website prices, staff">More ▾</button>
+        <div class="dash-more-menu" id="dashMoreMenu">
+          <button onclick="dashMoreClose();exportAllData()">Download backup</button>
+          <button id="btnWebPrices" onclick="dashMoreClose();ldOpenPricing()">Website prices</button>
+          <button id="btnManageStaff" onclick="dashMoreClose();toggleStaffPanel()" style="display:none">Manage staff</button>
+        </div>
+      </div>
     </div>
 
     <div id="staffPanel" style="display:none;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:0.85rem;margin:0.5rem 0;">
@@ -1783,12 +1793,12 @@ onAuthStateChanged(auth, async user => {
   </div>
 
   <!-- TUTORIAL TAB -->
-  <div class="tab-panel" id="tab-tutorial">
+  <div class="tut-overlay" id="tab-tutorial" onclick="if (event.target === this) closeTutorial()" role="dialog" aria-label="How to use this app">
     <div class="tut">
 
       <div class="tut-intro">
-        <div class="tut-title">How to use this app</div>
-        <div class="tut-lead">Everything the shop does with a bid, from typing in the job to getting paid, in the order you'll do it. Tap a section to open it. Your bid stays exactly as it is while you read.</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;"><div class="tut-title">How to use this app</div><button class="btn-remove" onclick="closeTutorial()" title="Close (Esc)" style="width:auto;padding:.3rem .65rem">✕</button></div>
+        <div class="tut-lead">Everything the shop does with a bid, from typing in the job to getting paid, in the order you'll do it. Tap a section to open it. Your bid stays exactly as it is while you read — close this with ✕ or Esc.</div>
         <div class="tut-tools">
           <button onclick="tutToggleAll(true)">Open all</button>
           <button onclick="tutToggleAll(false)">Close all</button>
@@ -1802,8 +1812,9 @@ onAuthStateChanged(auth, async user => {
             <li><b>Bid Estimate tab:</b> enter the customer, add the glass or items, check the total.</li>
             <li>Press <b>Save Bid</b>. The bid now shows on the Dashboard.</li>
             <li>Press <b><svg class="ic" aria-hidden="true"><use href="#ic-link"/></svg>Copy Approval Link</b> and text or email it to the customer, or press <b>⬇ Save Bid as PDF</b> to send a document. Save first, or the PDF won't carry the approval link.</li>
-            <li>The customer opens the link, sees the total, and presses <b>Approve Bid Now</b>.</li>
-            <li>The shop gets an email, the bid turns <b>Accepted</b> on the Dashboard, and a <b>draft</b> invoice is created in Xero automatically. Nothing is sent to the customer from Xero until someone approves that draft.</li>
+            <li>The customer opens the link, signs with their name and approves. <b>If they say yes by text, email or phone instead</b>, press <b>✓ Customer said yes</b> on the Dashboard — it does the same thing.</li>
+            <li>The bid turns <b>Accepted</b>, a <b>draft</b> invoice is created in Xero, and <b>"Order glass — [customer]"</b> goes on the Google Calendar until someone marks the glass ordered. Nothing is sent to the customer from Xero until someone approves that draft.</li>
+            <li>Mark the glass <b>Ordered</b>, then <b>Materials in</b>, then set the <b>Install date</b> (it goes on the Google Calendar), then mark it <b>Installed</b>.</li>
             <li>When the draft is approved in Xero the job moves to <b>Invoiced</b>. When the invoice is paid in full it moves to <b>Done</b>.</li>
           </ol>
         </div>
@@ -1895,7 +1906,8 @@ onAuthStateChanged(auth, async user => {
             <li>At the top of the Bid Estimate tab, type the customer's name, or press <b>+ Customer</b> to pick a saved one and fill in their details.</li>
             <li>The <b>Customers</b> tab is where you add, edit and search saved customers (name, phone, email, address, billing address, company).</li>
             <li><b>Add an email.</b> It's where the automatic review request goes after the invoice is paid in full.</li>
-            <li>Leave <b>Billing Address</b> blank unless it's different from the job location.</li>
+            <li><b>Billing a contractor or company?</b> Tick <b>Bill a contractor or company (not the job site)</b> under Job Location. The name box becomes <b>Bill to (company)</b>, and you get <b>Attn</b>, <b>Billing Address</b> (blank = same as the job location) and <b>Job site name</b> (e.g. Tommy Bahama). The PDF shows Bill to / Job site, and the Xero invoice goes to the company with the job site and Attn listed at the top. Leave it unticked for homeowners.</li>
+            <li><b>No deposit for this customer?</b> Turn the deposit off in the Bid Summary. The PDF then leaves out the deposit line and wording (the payment methods still show).</li>
           </ul>
         </div>
       </details>
@@ -1971,7 +1983,7 @@ onAuthStateChanged(auth, async user => {
           <h4>Saving</h4>
           <ul>
             <li><b><svg class="ic" aria-hidden="true"><use href="#ic-save"/></svg>Save</b> stores the drawing in the app so everyone can open it from the list at the top. The app warns before you open another drawing with unsaved changes.</li>
-            <li><b>⬇ Save file</b> / <b>⬆ Open file</b> keep a copy as a file. <b>⬇ Backup</b> on the Dashboard includes saved drawings.</li>
+            <li><b>⬇ Save file</b> / <b>⬆ Open file</b> keep a copy as a file. <b>Download backup</b> (Dashboard → More ▾) includes saved drawings.</li>
             <li>Handy extras: <b>↶ ↷</b> undo and redo (or Ctrl+Z / Ctrl+Y), zoom and <b>Fit</b>, and <b>Snap</b> to a grid (1/8" to 6"). Delete removes the selected item and the arrow keys nudge it.</li>
             <li>Only the owner login can delete a saved drawing.</li>
           </ul>
@@ -1984,12 +1996,13 @@ onAuthStateChanged(auth, async user => {
           <ul>
             <li><b>Save Bid</b> stores the bid on the Dashboard. To change a saved bid, press <b>Open</b> on the Dashboard, make your changes, and press Save Bid again.</li>
             <li><b><svg class="ic" aria-hidden="true"><use href="#ic-link"/></svg>Copy Approval Link</b> is greyed out until the bid is saved. Send the copied link to the customer.</li>
-            <li><b>⬇ Save Bid as PDF</b> makes the customer document: descriptions and the total, with the approval link if the bid was saved first. With options, one PDF covers all of them.</li>
+            <li><b>⬇ Save Bid as PDF</b> makes the customer document: descriptions and the total, with an <b>Approve online</b> button if the bid was saved first. With options, one PDF covers all of them. To put a drawing on it, pick one under <b>Drawing on the PDF</b> first.</li>
+            <li><b>Did they open it?</b> On the Dashboard a pending bid shows <b>Viewed 2×</b> (with when) once the customer opens the link, or <b>Not opened</b>. Opening it yourself on a logged-in device doesn't count.</li>
             <li><b><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg>Glass Order Sheet</b> makes a PDF for your supplier from the bid. First you pick the <b>supplier</b> (Oldcastle, Trulite, Wright Brothers and your other suppliers are in the list; type a new one and it's remembered), your <b>PO #</b>, the <b>needed-by</b> date, <b>pickup or delivery</b> to the job site, and who ordered it with a call-back phone. Untick pieces going to a different supplier and make a second sheet for them. Each piece has a note line for the supplier (IGU makeup and spacer colour, hole size, pattern). The sheet lists quantity, size, glass, edge, holes and notes, plus the hardware list. No prices. With options, it uses the option you're on.</li>
-            <li><b>↺ NEW BID</b> (top right) clears the form to start over. It asks first.</li>
+            <li><b>↺ NEW BID</b> (top right) clears the form to start over. It asks first. <b>Help</b> (next to it) opens this guide.</li>
             <li>If you try to leave a bid that has unsaved changes, the app asks before you go.</li>
             <li><b>Price valid until</b> (next to the date) is filled in 30 days ahead on new bids. After that date the customer can't approve the link; they're asked to contact you for an updated price. Change the date, or clear it for no expiry. It also prints on the PDF.</li>
-            <li>On the approval page the customer can also <b>Request changes</b> (you get an email, and the bid shows <b>✎ Changes requested</b> and a to-do card) or <b>Decline</b> with a reason. Saving the revised bid clears the change request; send the link again. A declined bid can't be approved until you press <b>↺ Reopen</b>. If a customer says no by phone, use <b>✕ Mark declined</b> on the Dashboard.</li>
+            <li>On the approval page the customer can also <b>Request changes</b> (you get an email, and the bid shows <b>✎ Changes requested</b> and appears under Needs attention) or <b>Decline</b> with a reason. Saving the revised bid clears the change request; send the link again. A declined bid can't be approved until you press <b>↺ Reopen</b>. If a customer says no by phone, use <b>✕ Mark declined</b> on the Dashboard.</li>
             <li><b>Change orders:</b> on an approved job press <b>＋ Change order</b>, add the extra work with the price the customer pays, and press <b>Create &amp; copy link</b>. Send the link. The customer signs it like the bid. Once approved it goes to Xero by itself: added as a line to the job's invoice while that invoice is still a draft, or as a new draft invoice if the first one was already approved. A waiting change order can be cancelled; if the Xero step fails, use <b>↻ Send to Xero</b>.</li>
             <li>If you change the price of a bid that's <b>already approved</b>, the app warns you: the Xero invoice does not change, so you would have to fix it in Xero yourself.</li>
           </ul>
@@ -2000,27 +2013,50 @@ onAuthStateChanged(auth, async user => {
         <summary>10 &middot; The Dashboard and what happens after approval</summary>
         <div class="tut-body">
           <p>Each job moves through four stages: <b>Bid</b> &rarr; <b>Accepted</b> &rarr; <b>Invoiced</b> &rarr; <b>Done</b>. Use the filter buttons or the search box (customer, job, location or invoice number) to find one.</p>
+          <h4>Needs attention</h4>
+          <p>The row at the top shows only what needs doing, with problems first in red. Click one to list just those jobs; click it again to show everything. When there's nothing to do it says so.</p>
+          <ul>
+            <li><b>Materials overdue</b> / <b>Change order unpaid</b> (red) — call the supplier / chase the change-order invoice in Xero.</li>
+            <li><b>Waiting on customer</b> (sent 3+ days ago) and <b>Opened, no answer</b> — good times to call.</li>
+            <li><b>Changes requested</b> — revise, save and send the link again.</li>
+            <li><b>Approved — order materials</b>, <b>Materials today</b>, <b>Materials in — call to schedule</b>, <b>Install today / tomorrow</b>, <b>Install date passed</b>, <b>Installed — finish invoice</b> (approve the Xero draft).</li>
+          </ul>
+          <h4>On each job</h4>
           <ul>
             <li><b>Open</b> loads a bid back into the Bid tab.</li>
-            <li><b>✓ Approve Manually</b> is for a customer who agreed in person or by phone. Don't use it for a bid the customer can still approve through the link. It asks you to confirm, asks which option if the bid has options, then creates the Xero invoice right away.</li>
+            <li><b>✓ Customer said yes</b> (pending bids) — the customer agreed by text, email, phone or in person. Pick how, which option (if there are options) and add a note if you like. It approves the bid, creates the Xero invoice and puts "Order glass" on the calendar, just like online approval. The job then shows "Customer said yes by text — recorded by [you]".</li>
+            <li>Under approved jobs: <b>Order sheet</b> (download the glass order; it can mark the job ordered and save the supplier and PO), <b>Ordered</b> (expected date, delivery or pickup), <b>Materials in</b>, <b>Install date</b>, <b>Installed</b> and <b>＋ Change order</b>. Each has an ↺ to undo.</li>
             <li>A red <b><svg class="ic" aria-hidden="true"><use href="#ic-alert"/></svg>Stage may be stale</b> badge means an invoice was voided in Xero. Check the job, then click the badge to dismiss it.</li>
-            <li><b>⬇ Backup</b> downloads every job and customer as a backup file.</li>
-            <li><b>To-do cards</b> at the top count what needs doing next: <b><svg class="ic" aria-hidden="true"><use href="#ic-clock"/></svg>Waiting on customer</b> (sent 3+ days, not approved — call them), <b><svg class="ic" aria-hidden="true"><use href="#ic-box"/></svg>Approved — order glass</b>, <b><svg class="ic" aria-hidden="true"><use href="#ic-cal"/></svg>Ordered — schedule install</b>, <b><svg class="ic" aria-hidden="true"><use href="#ic-wrench"/></svg>Install date passed</b>, and <b><svg class="ic" aria-hidden="true"><use href="#ic-receipt"/></svg>Installed — finish invoice</b> (approve the Xero draft). Click a card to list just those jobs; click it again to show all.</li>
-            <li>On approved jobs, use <b><svg class="ic" aria-hidden="true"><use href="#ic-box"/></svg>Ordered</b>, <b><svg class="ic" aria-hidden="true"><use href="#ic-cal"/></svg>Install date</b> and <b><svg class="ic" aria-hidden="true"><use href="#ic-wrench"/></svg>Installed</b> to move a job along, and <b><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg>Order sheet</b> to download its glass order (it can also mark the job ordered and save the supplier and PO on it). Each has an ↺ to undo.</li>
+            <li><b>Website requests</b> appear above the list only when someone sends a shower design from the website: call them, then <b>＋ Start bid</b> or <b>Open in Drawing</b>.</li>
+            <li><b>More ▾</b> (next to the search box): <b>Download backup</b> (every job, customer and drawing), <b>Website prices</b> and <b>Manage staff</b>.</li>
           </ul>
           <h4>Who can do what</h4>
-          <p>Everyone can create and edit bids and approve them. <b>Undo</b> (voids the Xero invoice and reopens the bid), the <b>✕</b> delete button and <b>Manage Staff</b> are for the owner login only.</p>
+          <p>Everyone can create and edit bids and approve them. <b>Undo</b> (voids the Xero invoice and reopens the bid), the <b>✕</b> delete button, <b>Website prices</b> and <b>Manage staff</b> are for the owner login only.</p>
         </div>
       </details>
 
       <details class="tut-sec">
-        <summary>11 &middot; Quick answers</summary>
+        <summary>11 &middot; Schedule and Google Calendar</summary>
+        <div class="tut-body">
+          <ul>
+            <li>The <b><svg class="ic" aria-hidden="true"><use href="#ic-cal"/></svg>Schedule</b> tab shows two weeks at a time: everything on the company Google Calendar (including deliveries and pickups you add by hand) plus the app's materials and install dates.</li>
+            <li><b>Order glass — [customer]</b> is added to the Google Calendar when a bid is approved (online or with Customer said yes). It moves to <b>today</b> every morning until someone marks the glass <b>Ordered</b> in the app, and says how long it's been waiting. Marking it installed, undoing the approval or deleting the job also removes it.</li>
+            <li><b>Install — [customer]</b> is added when you set an install date: a 3-hour block if you set a time, otherwise all day, with the address, phone and job in the notes. Change or clear the date in the app and the event moves or disappears. Don't move app events in Google — change them in the app.</li>
+            <li>Deliveries and pickups are still added to the calendar by hand.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="tut-sec">
+        <summary>12 &middot; Quick answers</summary>
         <div class="tut-body">
           <ul>
             <li><b>How do I log in?</b> Owner: leave the email blank and enter the PIN. Employees: type your email, then the PIN.</li>
             <li><b>The total is missing a line.</b> A glass piece with no rate (<svg class="ic" aria-hidden="true"><use href="#ic-alert"/></svg>) adds nothing until you pick the glass or type a rate. A flat-price item adds nothing until you type its price.</li>
             <li><b>The link button won't click.</b> Save the bid first.</li>
             <li><b>I can't find Undo or Delete.</b> Those are owner-only. Employee logins don't show them.</li>
+            <li><b>"Order glass" keeps showing up on the calendar.</b> Someone ordered the glass but didn't mark it in the app. Press <b>Ordered</b> on that job and it goes away.</li>
+            <li><b>The customer said yes by text.</b> Use <b>✓ Customer said yes</b> on the Dashboard — don't make them click the link.</li>
             <li><b>Why does it say draft in Xero?</b> Invoices are created as drafts on purpose. Nothing reaches the customer until someone approves the draft in Xero.</li>
           </ul>
         </div>
@@ -2336,8 +2372,8 @@ function bidSnapshotForCompare() {
 
 function switchTab(tab) {
   // Warn before leaving an in-progress bid with real, unsaved changes (to Dashboard/Customers).
-  // The Tutorial and Drawing tabs never ask: the bid stays exactly as it is while someone reads or draws, and Dashboard/Customers still ask on the way out.
-  if (tab !== 'bid' && tab !== 'tutorial' && tab !== 'drawing' && tab !== 'schedule') {
+  // The Drawing and Schedule tabs never ask: the bid stays exactly as it is while someone reads or draws, and Dashboard/Customers still ask on the way out.
+  if (tab !== 'bid' && tab !== 'drawing' && tab !== 'schedule') {
     // A flat-price line counts as real content even with no dimensions (otherwise a bid made only of flat-price items would leave with no warning).
     const hasContent = pieces.some(p => (getPieceW(p) && getPieceH(p)) || (p.flatPrice && (String(p.flatPriceDesc || '').trim() || parseFloat(p.flatPriceValue))));
     if (hasContent) {
@@ -2366,6 +2402,10 @@ function switchTab(tab) {
   if (tab === 'schedule' && window.scRender) scRender();
 }
 window.switchTab = switchTab;
+function openTutorial() { const o = document.getElementById('tab-tutorial'); if (o) { if (o.parentElement !== document.body) document.body.appendChild(o); /* full screen, not inside the app column */ o.classList.add('open'); o.scrollTop = 0; document.body.style.overflow = 'hidden'; } }
+function closeTutorial() { const o = document.getElementById('tab-tutorial'); if (o) o.classList.remove('open'); document.body.style.overflow = ''; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { const o = document.getElementById('tab-tutorial'); if (o && o.classList.contains('open')) closeTutorial(); } });
+window.openTutorial = openTutorial; window.closeTutorial = closeTutorial;
 function tutToggleAll(open) {
   document.querySelectorAll('#tab-tutorial details.tut-sec').forEach(d => { d.open = !!open; });
 }
@@ -4694,7 +4734,7 @@ function renderDashboard() {
       </div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.25rem;flex-shrink:0;">
         <div class="job-amount" style="color:${amountColor};">${amountText}</div>
-        <span class="job-status-badge ${isAcceptedBid ? 'paid' : job.type==='bid'?'bid':escapeHtml(job.status||'draft')}">${escapeHtml(statusLabel)}</span>
+        ${job.xeroInvoiceId && statusLabel === '✓ Accepted' ? '' : `<span class="job-status-badge ${isAcceptedBid ? 'paid' : job.type==='bid'?'bid':escapeHtml(job.status||'draft')}">${escapeHtml(statusLabel)}</span>`}
         ${optionBadge}
         ${typeof tdJobBadges === 'function' ? tdJobBadges(job) : ''}
         ${job.xeroInvoiceId ? `<span class="job-status-badge paid" title="Created in Xero">✓ Invoiced${job.xeroInvoiceNumber ? ' — '+escapeHtml(job.xeroInvoiceNumber) : ''}</span>` : ''}
@@ -6944,16 +6984,22 @@ const TD_BUCKETS = [
 ];
 function tdRender() {
   const box = document.getElementById('tdWidgets'); if (!box || typeof allJobs === 'undefined') return;
-  box.innerHTML = TD_BUCKETS.map(b => {
-    const n = allJobs.filter(b.test).length;
-    return `<button type="button" class="td-card ${tdFilter === b.key ? 'on' : ''} ${n ? '' : 'zero'} ${b.alert && n ? 'alert' : ''}" onclick="tdSetFilter('${b.key}')" title="${escapeHtml(b.hint)}"><span class="td-n">${n}</span><span class="td-t">${b.icon} ${escapeHtml(b.title)}</span></button>`;
-  }).join('');
+  // Only what has something in it, problems first. Empty buckets stay hidden (unless it's the one being filtered).
+  const rows = TD_BUCKETS.map((b, i) => ({ b, i, n: allJobs.filter(b.test).length })).filter(x => x.n || tdFilter === x.b.key)
+    .sort((x, y) => (y.b.alert ? 1 : 0) - (x.b.alert ? 1 : 0) || x.i - y.i);
+  box.innerHTML = rows.length ? rows.map(({ b, n }) =>
+    `<button type="button" class="td-card ${tdFilter === b.key ? 'on' : ''} ${b.alert && n ? 'alert' : ''}" onclick="tdSetFilter('${b.key}')" title="${escapeHtml(b.hint)}"><span class="td-n">${n}</span><span class="td-t">${escapeHtml(b.title)}</span></button>`).join('')
+    : '<div class="td-clear">Nothing needs attention right now.</div>';
   const note = document.getElementById('tdNote');
   if (note) {
     const b = TD_BUCKETS.find(x => x.key === tdFilter);
-    note.innerHTML = b ? `Showing: <b>${b.icon} ${escapeHtml(b.title)}</b> — ${escapeHtml(b.hint)} <button class="btn-job-open" style="margin-left:.4rem" onclick="tdSetFilter(null)">Show all</button>` : '';
+    note.innerHTML = b ? `Showing: <b>${escapeHtml(b.title)}</b> — ${escapeHtml(b.hint)} <button class="btn-job-open" style="margin-left:.4rem" onclick="tdSetFilter(null)">Show all</button>` : '';
   }
 }
+function dashMoreToggle(e) { e.stopPropagation(); const m = document.getElementById('dashMoreMenu'); if (m) m.classList.toggle('open'); }
+function dashMoreClose() { const m = document.getElementById('dashMoreMenu'); if (m) m.classList.remove('open'); }
+document.addEventListener('click', dashMoreClose);
+window.dashMoreToggle = dashMoreToggle; window.dashMoreClose = dashMoreClose;
 function tdSetFilter(k) { tdFilter = tdFilter === k ? null : k; renderDashboard(); }
 function tdJobBadges(job) {
   if (job.type !== 'bid') return '';
@@ -7696,13 +7742,15 @@ function ldDetails(d) {
 function ldRender() {
   const box = document.getElementById('leadBox'); if (!box) return;
   const owner = window._currentUserRole !== 'employee';
-  if (LD.denied) { box.innerHTML = `<div class="ld-head"><b>🌐 Website requests</b></div><div class="dr-hint" style="margin:.3rem 0 0">Can't read website requests yet — publish the new Firestore rules (v4).</div>`; return; }
+  const wp = document.getElementById('btnWebPrices'); if (wp) wp.style.display = owner ? '' : 'none';
+  if (LD.denied) { box.innerHTML = `<div class="ld-head"><b>Website requests</b></div><div class="dr-hint" style="margin:.3rem 0 0">Can't read website requests yet — publish the new Firestore rules (v4).</div>`; return; }
   const open = LD.list.filter(l => l.status !== 'closed'), nNew = LD.list.filter(l => l.status === 'new').length;
   const shown = LD.showClosed ? LD.list : open;
   const b = (label, fn, title, extra = '') => `<button class="btn-job-open" ${extra} onclick="${fn}" title="${escapeHtml(title)}">${label}</button>`;
-  let h = `<div class="ld-head"><b>🌐 Website requests</b>${nNew ? `<span class="ld-new">${nNew} new</span>` : ''}<span style="flex:1"></span>` +
+  if (!open.length && !LD.showClosed) { box.innerHTML = ''; return; } // nothing to act on — keep the dashboard quiet
+  let h = `<div class="ld-head"><b>Website requests</b>${nNew ? `<span class="ld-new">${nNew} new</span>` : ''}<span style="flex:1"></span>` +
     (LD.list.length > open.length ? b(LD.showClosed ? 'Hide closed' : 'Show closed (' + (LD.list.length - open.length) + ')', 'LD.showClosed=!LD.showClosed;ldRender()', 'Closed requests') : '') +
-    (owner ? b('⚙ Website prices', 'ldOpenPricing()', 'Set the numbers the website price range is built from') : '') + '</div>';
+    '</div>';
   if (!shown.length) h += `<div class="dr-hint" style="margin:.3rem 0 0">No open requests. When someone designs a shower on the website and sends it, it shows up here.</div>`;
   shown.forEach(l => {
     if (!isSafeId(l.id)) return;
