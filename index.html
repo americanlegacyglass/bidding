@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Glass Shop — Bid & Invoice</title>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script><!-- async: only needed when a PDF is made, so it never holds up opening the app -->
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-app.js";
 import { getFirestore, collection, addDoc, setDoc, updateDoc, deleteDoc, doc, getDoc, getDocs, query, orderBy, onSnapshot } from "https://www.gstatic.com/firebasejs/12.12.1/firebase-firestore.js";
@@ -464,6 +465,7 @@ onAuthStateChanged(auth, async user => {
   .dash-more { position:relative; }
   .dash-more-menu { display:none; position:absolute; right:0; top:calc(100% + 4px); z-index:30; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:.3rem; min-width:170px; box-shadow:0 8px 24px rgba(0,0,0,.4); }
   .dash-more-menu.open { display:block; }
+  .dash-more-row { display:flex; align-items:center; gap:.8rem; justify-content:center; padding:.9rem 0; color:var(--muted); font-size:.8rem; }
   .dash-more-menu button { display:block; width:100%; text-align:left; background:none; border:0; border-radius:5px; color:var(--text); font-family:'DM Sans',sans-serif; font-size:.85rem; padding:.45rem .6rem; cursor:pointer; }
   .dash-more-menu button:hover { background:var(--surface); }
   .td-card { background:var(--surface); border:1px solid var(--border); border-radius:999px; color:var(--text); cursor:pointer; padding:.38rem .8rem .38rem .45rem; text-align:left; display:inline-flex; align-items:center; gap:.5rem; font-family:'DM Sans',sans-serif; }
@@ -1514,7 +1516,7 @@ onAuthStateChanged(auth, async user => {
       <button class="filter-btn" onclick="setDashFilter('accepted', this)">Approved</button>
       <button class="filter-btn" onclick="setDashFilter('invoiced', this)">Invoiced</button>
       <button class="filter-btn" onclick="setDashFilter('done', this)">Done</button>
-      <input type="text" id="dashSearch" placeholder="Search customer or job…" oninput="renderDashboard()"
+      <input type="text" id="dashSearch" placeholder="Search customer or job…" oninput="dashResetPaging(); renderDashboard()"
         style="margin-left:auto;background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.82rem;padding:0.32rem 0.75rem;outline:none;transition:border-color 0.2s;width:200px;"
         onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'">
       <div class="dash-more">
@@ -4231,10 +4233,13 @@ function renderBidOptionsSummaryPage(doc, rows) {
 // One PDF for the whole bid. An ordinary bid is exactly the single estimate it has always been.
 // A bid with options is: a "Your Options" summary page, then each option's full estimate (each with
 // its own acceptance + signature box), all in the same file.
+// The PDF library loads in the background (deferred). If a PDF is asked for before it arrives, wait up to 15 s.
+async function pdfLibReady() { for (let i = 0; i < 150 && !window.jspdf; i++) await new Promise(r => setTimeout(r, 100)); return !!window.jspdf; }
 async function saveBidPDF() {
   try {
     await pdfLogoReady();
     PDF_DRAWING = pricingMode === 'written' ? null : await pdfDrawingImage(((document.getElementById('bidPdfDrawing') || {}).value) || ''); // written bids: no drawing
+    if (!(await pdfLibReady())) { showToast('The PDF tool didn\'t load — check your connection and try again', 'error'); return; }
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF({ unit:'pt', format:'letter', compress: true });
     if (pricingMode === 'written' || !optionStates || optionStates.length < 2) {
@@ -5076,6 +5081,7 @@ function getPipelineStage(job) {
   return 'invoiced';
 }
 
+const DASH_PAGE = 50; let dashShowCount = DASH_PAGE;
 function renderDashboard() {
   if (window.ldInit) { ldInit(); ldRender(); }
   const bids        = allJobs.filter(j => j.type === 'bid');
@@ -5120,7 +5126,10 @@ function renderDashboard() {
   }
 
   list.innerHTML = '';
-  filtered.forEach(job => {
+  // Only the newest DASH_PAGE jobs are drawn at first (newest first); "Show more" adds the next batch.
+  // Search, the filters and Needs attention still look through every job — this only limits what's drawn.
+  const shownJobs = filtered.slice(0, dashShowCount);
+  shownJobs.forEach(job => {
     const row = document.createElement('div');
     row.className = 'job-row';
     const dateStr = job.date ? new Date(job.date+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}) : '—';
@@ -5166,6 +5175,11 @@ function renderDashboard() {
     if (row.querySelector('.td-actions')) row.style.flexWrap = 'wrap';
     list.appendChild(row);
   });
+  if (filtered.length > shownJobs.length) {
+    const more = document.createElement('div'); more.className = 'dash-more-row';
+    more.innerHTML = `<button class="btn-job-open" onclick="dashShowCount += DASH_PAGE; renderDashboard()">Show ${Math.min(DASH_PAGE, filtered.length - shownJobs.length)} more</button><span>Showing ${shownJobs.length} of ${filtered.length}</span>`;
+    list.appendChild(more);
+  }
 }
 
 // For a bid the customer agreed to in person or over the phone, without
@@ -5361,8 +5375,9 @@ async function undoApproval(jobId) {
   }
 }
 
+function dashResetPaging() { dashShowCount = DASH_PAGE; }
 function setDashFilter(f, btn) {
-  dashFilter = f;
+  dashFilter = f; dashResetPaging();
   document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   const s = document.getElementById('dashSearch');
@@ -6192,7 +6207,7 @@ async function drExport(mode, fmt) {
       canvas.toBlob(b => { drDownloadBlob(b, base + '.png'); showToast('✓ PNG downloaded'); }, 'image/png');
       return;
     }
-    if (!window.jspdf) { showToast('PDF library did not load — use PNG instead', 'error'); return; }
+    if (!(await pdfLibReady())) { showToast('PDF library did not load — use PNG instead', 'error'); return; }
     const pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'in', format: 'letter' });
     pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, 11, 8.5, undefined, 'FAST');
     pdf.save(base + '.pdf');
@@ -7423,7 +7438,7 @@ function dashMoreToggle(e) { e.stopPropagation(); const m = document.getElementB
 function dashMoreClose() { const m = document.getElementById('dashMoreMenu'); if (m) m.classList.remove('open'); }
 document.addEventListener('click', dashMoreClose);
 window.dashMoreToggle = dashMoreToggle; window.dashMoreClose = dashMoreClose;
-function tdSetFilter(k) { tdFilter = tdFilter === k ? null : k; renderDashboard(); }
+function tdSetFilter(k) { tdFilter = tdFilter === k ? null : k; dashResetPaging(); renderDashboard(); }
 function tdJobBadges(job) {
   if (job.type !== 'bid') return '';
   const out = [], ic = n => `<svg class="ic" aria-hidden="true"><use href="#ic-${n}"/></svg>`;
@@ -7835,6 +7850,7 @@ async function tdMakeSheet(info, base) {
   if (!info.rows.length) { showToast('No sized glass pieces to order', 'error'); return; }
   try {
     const canvas = await drSvgToCanvas(tdSheetSvg(info), 1100, 850, 2);
+    await pdfLibReady();
     if (window.jspdf) {
       const pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'in', format: 'letter' });
       pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, 11, 8.5, undefined, 'FAST'); pdf.save(base + '.pdf');
