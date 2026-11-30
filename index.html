@@ -1445,7 +1445,7 @@ onAuthStateChanged(auth, async user => {
         <div class="card-label">Job Info</div>
         <div style="display:flex;gap:1rem;flex-wrap:wrap;">
           <div class="field" style="flex:1;min-width:180px;margin-bottom:0;position:relative;">
-            <label>Customer Name</label>
+            <label id="customerNameLabel">Customer Name</label>
             <div style="display:flex;gap:0.5rem;align-items:center;">
               <input type="text" id="customerName" placeholder="e.g. John Smith" style="flex:1;" oninput="linkedCustomerId=null;">
               <button class="btn-autofill" onclick="toggleCustPicker()">+ Customer</button>
@@ -1468,9 +1468,22 @@ onAuthStateChanged(auth, async user => {
             <label>Job Location</label>
             <input type="text" id="jobLocation" placeholder="e.g. 123 Main St, Phoenix AZ">
           </div>
-          <div class="field" style="flex:1;min-width:200px;margin-bottom:0;">
-            <label>Billing Address</label>
-            <input type="text" id="billingAddress" placeholder="Only if different — leave blank to bill the job location instead">
+          <div class="field" style="flex-basis:100%;margin-bottom:0;">
+            <label style="display:flex;gap:.45rem;align-items:center;text-transform:none;letter-spacing:0;cursor:pointer;"><input type="checkbox" id="billOther" onchange="billOtherSync()" style="width:auto;margin:0;"> Bill a contractor or company (not the job site)</label>
+          </div>
+          <div id="billOtherFields" style="display:none;flex-basis:100%;gap:1rem;flex-wrap:wrap;">
+            <div class="field" style="flex:1;min-width:160px;margin-bottom:0;">
+              <label>Attn</label>
+              <input type="text" id="billAttn" maxlength="80" placeholder="e.g. Charles">
+            </div>
+            <div class="field" style="flex:1;min-width:200px;margin-bottom:0;">
+              <label>Billing Address</label>
+              <input type="text" id="billingAddress" placeholder="Leave blank if it's the same as the job location">
+            </div>
+            <div class="field" style="flex:1;min-width:180px;margin-bottom:0;">
+              <label>Job site name</label>
+              <input type="text" id="jobSiteName" maxlength="80" placeholder="e.g. Tommy Bahama, Jacobs Residence">
+            </div>
           </div>
           <div class="field" style="width:160px;margin-bottom:0;">
             <label>Date</label>
@@ -3451,9 +3464,10 @@ function resetBid() {
   pieces=[]; hardware=[]; labor=[]; extras=[];
   currentJobId = null;
   linkedCustomerId = null;
-  ['customerName','customerPhone','customerEmail','jobDesc','jobLocation','billingAddress','pricePerSqft','glassThickness','glassType','bidNotes','bidExclusions'].forEach(id => {
+  ['customerName','customerPhone','customerEmail','jobDesc','jobLocation','billingAddress','billAttn','jobSiteName','pricePerSqft','glassThickness','glassType','bidNotes','bidExclusions'].forEach(id => {
     const el=document.getElementById(id); if(el) el.value='';
   });
+  billOtherSet(false);
   document.getElementById('bidDate').valueAsDate = new Date();
   document.getElementById('bidValidUntil').value = coDefaultValidUntil();
   pdfDrawingOptionsRender('');
@@ -3548,16 +3562,19 @@ function renderBidPdfPage(doc, opt) {
 
   // ── customer band ──
   const cname = val('customerName'), cphone = val('customerPhone'), cemail = val('customerEmail');
-  const jdesc = val('jobDesc'), jloc = val('jobLocation'), billAddr = val('billingAddress');
+  const bo = billOtherOn();
+  const jdesc = val('jobDesc'), jloc = val('jobLocation'), billAddr = bo ? val('billingAddress') : '';
+  const attn = bo ? val('billAttn') : '', site = bo ? val('jobSiteName') : '';
   const contact = [cphone, cemail].filter(Boolean).join('  ·  ');
-  const leftLines = [contact, billAddr].filter(Boolean), rightLines = jloc ? [jloc] : [];
+  const leftLines = [attn && 'Attn: ' + attn, contact, billAddr].filter(Boolean);
+  const rightLines = [site && (jloc ? 'Job site: ' + site : site), jloc].filter(Boolean);
   font(10, 'bold');
   const jobTitle = jdesc ? doc.splitTextToSize(jdesc, R - (pageW / 2 + 10)) : [];
   const bandH = 24 + Math.max(leftLines.length * 15, (jobTitle.length - 1) * 13 + rightLines.length * 15) + 12;
   doc.setFillColor(236, 238, 242); doc.rect(0, y, pageW, bandH, 'F');
   let ly = y + 20, ry = y + 20;
   font(10, 'bold'); gray(40);
-  if (cname) doc.text('Customer: ' + cname, M, ly);
+  if (cname) doc.text((bo ? 'Bill to: ' : 'Customer: ') + cname, M, ly);
   if (jobTitle.length) { doc.text(jobTitle, pageW / 2 + 10, ry); ry += (jobTitle.length - 1) * 13; }
   font(9); gray(90);
   leftLines.forEach(t => { ly += 15; doc.text(doc.splitTextToSize(t, pageW / 2 - M - 10)[0], M, ly); });
@@ -3658,7 +3675,7 @@ function renderBidPdfPage(doc, opt) {
   // ── acceptance (signature lines; printed name and date are fillable in PDF apps) ──
   font(8.5);
   const accept = doc.splitTextToSize('By signing, I authorize American Legacy Glass to do the work described at the price quoted' + (depositRequired ? ', and understand a 50% deposit is required before production begins.' : '.'), R - M);
-  const pay = depositRequired ? doc.splitTextToSize('Payment: cash, check, Zelle (1americanlegacy), or credit card (processing fee added).', R - M) : [];
+  const pay = doc.splitTextToSize('Payment: cash, check, Zelle (1americanlegacy), or credit card (processing fee added).', R - M); // shown with or without a deposit
   brk(84 + accept.length * 11 + pay.length * 11); // exact height of this section, so it stays on the page whenever it truly fits
   label('Acceptance', M, y, R - M); y += 16;
   font(8.5); gray(80); doc.text(accept, M, y); y += accept.length * 11 + 6;
@@ -4262,6 +4279,7 @@ function fillBidFromCustomer(id) {
   document.getElementById('customerEmail').value = c.email   || '';
   document.getElementById('jobLocation').value   = c.address || '';
   document.getElementById('billingAddress').value = c.billingAddress || '';
+  if (c.billingAddress) billOtherSet(true);
   linkedCustomerId = c.id;
   closeCustPicker();
   switchTab('bid');
@@ -4350,6 +4368,18 @@ function showToast(msg, type='success') {
 // ─────────────────────────────────────────────────
 let currentJobId = null; // track if we're editing an existing job
 
+// "Bill a contractor or company": the customer name becomes the Bill To, plus Attn, a billing address
+// and the job site's name. Off = a normal homeowner bid (those fields hidden and not saved).
+function billOtherOn() { const c = document.getElementById('billOther'); return !!(c && c.checked); }
+function billOtherSet(on) { const c = document.getElementById('billOther'); if (c) c.checked = !!on; billOtherSync(); }
+function billOtherSync() {
+  const on = billOtherOn();
+  const f = document.getElementById('billOtherFields'); if (f) f.style.display = on ? 'flex' : 'none';
+  const l = document.getElementById('customerNameLabel'); if (l) l.textContent = on ? 'Bill to (company)' : 'Customer Name';
+  const n = document.getElementById('customerName'); if (n) n.placeholder = on ? 'e.g. Square Builders' : 'e.g. John Smith';
+}
+window.billOtherSync = billOtherSync;
+
 function buildSnapshotCore() {
   const taxRate   = 0; // AZ MRRA — always exempt, tax paid to suppliers on materials
   const glassT    = totalGlass(), hwT = totalHardware(), edgeT = totalEdging(), laborT = totalLabor(), fabT = totalFabrication();
@@ -4400,7 +4430,10 @@ function buildSnapshotCore() {
     email:    document.getElementById('customerEmail').value.trim(),
     jobDesc:  document.getElementById('jobDesc').value.trim(),
     location: document.getElementById('jobLocation').value.trim(),
-    billingAddress: document.getElementById('billingAddress').value.trim(),
+    billOther: billOtherOn(),
+    billingAddress: billOtherOn() ? document.getElementById('billingAddress').value.trim() : '',
+    billAttn: billOtherOn() ? document.getElementById('billAttn').value.trim() : '',
+    jobSiteName: billOtherOn() ? document.getElementById('jobSiteName').value.trim() : '',
     customerId: linkedCustomerId || null,
     date:     document.getElementById('bidDate').value,
     total:    grand,
@@ -4934,6 +4967,9 @@ function openJob(id) {
       const el = document.getElementById(id);
       if (el) el.value = job[map[id]] || '';
     });
+    document.getElementById('billAttn').value = job.billAttn || '';
+    document.getElementById('jobSiteName').value = job.jobSiteName || '';
+    billOtherSet(job.billOther !== undefined ? !!job.billOther : !!job.billingAddress); // older bids: on if they had a billing address
     if (job.date) document.getElementById('bidDate').value = job.date;
     document.getElementById('bidValidUntil').value = job.validUntil || '';
     pdfDrawingOptionsRender(job.pdfDrawingId || '');
