@@ -49,6 +49,7 @@ onAuthStateChanged(auth, async user => {
     try { localStorage.setItem('alg_staff_device', '1'); } catch (e) {}
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('appContainer').style.display = '';
+    setTimeout(() => window.bidDockSync && window.bidDockSync(), 50);
     // A user with no staffUsers doc at all is treated as full access — this
     // is what keeps the existing shared owner login working exactly as
     // before with zero setup required. Only a login explicitly added to
@@ -1327,10 +1328,78 @@ onAuthStateChanged(auth, async user => {
   .card-label, .td-lab, .dr-sub, #tab-drawing .dr-row > span:first-child { font-size: .74rem !important; }
   .job-desc, .stat-label { font-size: .78rem; }
   @media (max-width: 560px) {
-    header { flex-wrap: wrap; align-items: center; gap: .6rem; padding-bottom: 1rem; }
-    header img { width: 54px !important; height: 54px !important; }
-    header h1 { font-size: 1.9rem; }
-    header > div:last-child { margin-left: 0 !important; width: 100%; justify-content: flex-end; }
+  }
+
+  /* ═════════ Professional theme (v37): one font, quiet chrome, three button styles ═════════ */
+  body { background: var(--bg) !important; background-image: none !important; padding: 0 1rem 2rem; }
+  .container { animation: none; max-width: 860px; }
+  *:not(svg):not(svg *) { font-family: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif !important; letter-spacing: normal !important; }
+  body { font-variant-numeric: tabular-nums; }
+  :root { --bg:#111214; --surface:#191a1d; --surface2:#212226; --border:#2f3136; --muted:#9a9ca3; }
+
+  /* header: slim bar */
+  header.app-head { display:flex; align-items:center; gap:.7rem; padding:.85rem 0; margin:0 0 1rem; border-bottom:1px solid var(--border); }
+  .app-logo { width:34px; height:34px; object-fit:contain; border-radius:6px; flex:none; }
+  .app-name { font-size:1.02rem; font-weight:600; color:var(--text); white-space:nowrap; }
+  .app-actions { margin-left:auto; display:flex; align-items:center; gap:.35rem; }
+  @media (max-width:560px) { .app-name { font-size:.92rem; } .app-actions .btn-quiet { padding:.4rem .5rem; } }
+
+  /* the three button styles */
+  .btn-primary { background:var(--text); color:#111; border:1px solid var(--text); border-radius:8px; font-size:.84rem; font-weight:600; padding:.45rem .9rem; cursor:pointer; white-space:nowrap; }
+  .btn-primary:hover { background:#fff; }
+  .btn-quiet { background:none; border:1px solid transparent; border-radius:8px; color:var(--muted); font-size:.84rem; padding:.45rem .7rem; cursor:pointer; white-space:nowrap; }
+  .btn-quiet:hover { color:var(--text); background:var(--surface2); }
+  /* secondary = every outlined button in the app */
+  .btn-job-open, .filter-btn, .btn-autofill, .btn-add, .btn-remove, #tab-drawing .dr-btn, .btn-job-del {
+    background:transparent !important; border:1px solid var(--border) !important; border-style:solid !important; border-radius:8px !important;
+    color:var(--text) !important; font-size:.8rem !important; font-weight:500; text-transform:none !important; box-shadow:none !important; transform:none !important; }
+  .btn-job-open:hover, .filter-btn:hover, .btn-autofill:hover, .btn-add:hover, .btn-remove:hover, #tab-drawing .dr-btn:hover:not(:disabled), .btn-job-del:hover { background:var(--surface2) !important; border-color:#4a4c52 !important; }
+  .btn-remove:hover, .btn-job-del:hover { color:#ef6b6b !important; border-color:rgba(239,107,107,.5) !important; }   /* red only for delete */
+  .filter-btn.active, #tab-drawing .dr-btn.on { background:var(--surface2) !important; border-color:#55575d !important; }
+  .btn-add.flat { color:#7ed4a0 !important; }
+  .td-actions .btn-job-open { border-color:transparent !important; color:var(--muted) !important; padding:.28rem .5rem !important; font-size:.78rem !important; }
+  .td-actions .btn-job-open:hover { color:var(--text) !important; background:var(--surface2) !important; border-color:var(--border) !important; }
+  /* primary on the Bid tab: Save Bid. PDF / order sheet / copy link become secondary */
+  .btn-save-job { background:var(--text) !important; color:#111 !important; border:none !important; border-radius:8px !important; font-size:.88rem !important; font-weight:600 !important; padding:.55rem 1.2rem !important; }
+  .btn-save-job:hover { background:#fff !important; }
+  .btn-print, #btnCopyBidLink { background:transparent !important; color:var(--text) !important; border:1px solid var(--border) !important; border-radius:8px !important; font-size:.86rem !important; font-weight:500 !important; padding:.62rem !important; transform:none !important; }
+  .btn-print:hover, #btnCopyBidLink:hover:not(:disabled) { background:var(--surface2) !important; }
+  #btnCopyBidLink:disabled { opacity:.45; }
+
+  /* tabs: quiet, underline for the active one */
+  .tabs { background:none !important; border:none !important; border-bottom:1px solid var(--border) !important; border-radius:0 !important; gap:.2rem !important; margin-bottom:1.25rem !important; overflow-x:auto; }
+  .tab-btn { flex:0 0 auto !important; border:none !important; background:none !important; color:var(--muted) !important; font-size:.9rem !important; font-weight:500 !important; padding:.65rem .85rem !important; }
+  .tab-btn.active { color:var(--text) !important; }
+  .tab-btn:hover:not(.active) { color:var(--text) !important; }
+  .tab-btn::after { left:.6rem !important; right:.6rem !important; }
+  .tab-btn.active::after { background:var(--text) !important; }
+  @media (max-width:560px) { .tabs { display:flex !important; flex-wrap:nowrap !important; } .tab-btn { padding:.6rem .55rem !important; font-size:.84rem !important; } .tab-btn .ic { display:none; } }
+
+  /* cards: flat, no glow lines */
+  .card { border-radius:12px !important; border-color:var(--border) !important; background:var(--surface) !important; box-shadow:none !important; }
+  .card::before, .stat-card::before { display:none !important; }
+  .card-label { font-size:.72rem !important; font-weight:600 !important; color:var(--muted) !important; text-transform:uppercase; letter-spacing:.06em !important; }
+  .card-label::after { display:none !important; }
+  input, select, textarea { font-size:.9rem !important; border-radius:8px !important; }
+  .field label, .td-lab { font-size:.76rem !important; color:var(--muted) !important; text-transform:none !important; }
+  .grand-value { font-weight:600 !important; }
+  .job-status-badge { text-transform:none !important; font-weight:500; }
+  .hw-box { border-radius:12px !important; }
+  .opt-add { border-style:solid !important; border-radius:8px !important; }
+  /* Bid tab: total + Save always in reach; hides when the real Save button is on screen */
+  .bid-dock { position:fixed; left:0; right:0; bottom:0; z-index:90; background:rgba(25,26,29,.96); border-top:1px solid var(--border); backdrop-filter:blur(6px); transform:translateY(110%); transition:transform .18s; }
+  .bid-dock.show { transform:none; }
+  body:has(.bid-dock.show) .toast { bottom:5.2rem !important; }
+  .bid-dock-in { max-width:860px; margin:0 auto; padding:.55rem 1rem calc(.55rem + env(safe-area-inset-bottom)); display:flex; align-items:center; gap:.5rem; }
+  .bid-dock-in > div { margin-right:auto; }
+  .bid-dock-lbl { font-size:.7rem; color:var(--muted); }
+  .bid-dock-val { font-size:1.15rem; font-weight:600; }
+  @media (max-width:560px) {
+    .app-name { display:none; }
+    .app-actions { gap:.15rem; }
+    .btn-primary { padding:.42rem .7rem; font-size:.8rem; }
+    .tab-btn { flex:1 1 auto !important; padding:.6rem .3rem !important; font-size:.8rem !important; }
+    .tabs { overflow-x:visible; }
   }
 </style>
 </head>
@@ -1356,16 +1425,13 @@ onAuthStateChanged(auth, async user => {
 <!-- MAIN APP -->
 <div id="appContainer" style="display:none;">
 <div class="container">
-  <header>
-    <img src="logo.png" alt="American Legacy Glass" style="width:80px;height:80px;object-fit:contain;flex-shrink:0;">
-    <div>
-      <div class="subtitle">Estimating & Invoicing Tool</div>
-      <h1>American Legacy <span>Glass</span></h1>
-    </div>
-    <div style="margin-left:auto;display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
-      <button id="headerResetBtn" onclick="resetBid()" style="background:none;border:1px solid var(--border);border-radius:8px;color:var(--muted);cursor:pointer;font-family:'DM Mono',monospace;font-size:0.72rem;letter-spacing:0.08em;padding:0.45rem 0.9rem;transition:all 0.15s;white-space:nowrap;" onmouseover="this.style.borderColor='var(--danger)';this.style.color='var(--danger)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">↺ NEW BID</button>
-      <button onclick="openTutorial()" title="How to use this app" style="background:none;border:1px solid var(--border);border-radius:8px;color:var(--muted);cursor:pointer;font-family:'DM Mono',monospace;font-size:0.72rem;letter-spacing:0.08em;padding:0.45rem 0.9rem;transition:all 0.15s;white-space:nowrap;" onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--text)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'"><svg class="ic" aria-hidden="true"><use href="#ic-book"/></svg>Help</button>
-      <button onclick="doLogout()" style="background:none;border:1px solid var(--border);border-radius:8px;color:var(--muted);cursor:pointer;font-family:'DM Mono',monospace;font-size:0.72rem;letter-spacing:0.08em;padding:0.45rem 0.9rem;transition:all 0.15s;white-space:nowrap;" onmouseover="this.style.borderColor='var(--danger)';this.style.color='var(--danger)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">⎋ Logout</button>
+  <header class="app-head">
+    <img src="logo.png" alt="" class="app-logo">
+    <div class="app-name">American Legacy Glass</div>
+    <div class="app-actions">
+      <button id="headerResetBtn" class="btn-primary" onclick="newBidFromHeader()">＋ New bid</button>
+      <button class="btn-quiet" onclick="openTutorial()" title="How to use this app">Help</button>
+      <button class="btn-quiet" onclick="doLogout()">Log out</button>
     </div>
   </header>
 
@@ -1375,7 +1441,7 @@ onAuthStateChanged(auth, async user => {
   <div class="tabs">
     <button class="tab-btn" data-tab="dashboard" onclick="switchTab('dashboard')"><svg class="ic" aria-hidden="true"><use href="#ic-home"/></svg>Dashboard</button>
 
-    <button class="tab-btn active" data-tab="bid" onclick="switchTab('bid')"><svg class="ic" aria-hidden="true"><use href="#ic-clip"/></svg>Bid Estimate</button>
+    <button class="tab-btn active" data-tab="bid" onclick="switchTab('bid')"><svg class="ic" aria-hidden="true"><use href="#ic-clip"/></svg>Bid</button>
 
     <button class="tab-btn" data-tab="schedule" onclick="switchTab('schedule')"><svg class="ic" aria-hidden="true"><use href="#ic-cal"/></svg>Schedule</button>
 
@@ -1414,7 +1480,7 @@ onAuthStateChanged(auth, async user => {
     <div class="dash-filters">
       <button class="filter-btn active" onclick="setDashFilter('all', this)">All</button>
       <button class="filter-btn" onclick="setDashFilter('bid', this)">Bids</button>
-      <button class="filter-btn" onclick="setDashFilter('accepted', this)">Accepted</button>
+      <button class="filter-btn" onclick="setDashFilter('accepted', this)">Approved</button>
       <button class="filter-btn" onclick="setDashFilter('invoiced', this)">Invoiced</button>
       <button class="filter-btn" onclick="setDashFilter('done', this)">Done</button>
       <input type="text" id="dashSearch" placeholder="Search customer or job…" oninput="renderDashboard()"
@@ -1447,6 +1513,13 @@ onAuthStateChanged(auth, async user => {
   </div>
 
   <!-- BID TAB -->
+  <div class="bid-dock" id="bidDock" aria-hidden="true">
+    <div class="bid-dock-in">
+      <div><div class="bid-dock-lbl">Total</div><div class="bid-dock-val" id="bidDockTotal">$0.00</div></div>
+      <button class="btn-quiet" onclick="document.getElementById('grandTotal').scrollIntoView({behavior:'smooth',block:'center'})">Summary</button>
+      <button class="btn-primary" onclick="saveJobToFirebase()">Save bid</button>
+    </div>
+  </div>
   <div class="tab-panel active" id="tab-bid">
     <div class="grid">
 
@@ -1532,7 +1605,7 @@ onAuthStateChanged(auth, async user => {
             onkeydown="if(event.key==='Enter'){event.preventDefault();quickAddPiece();}"
             style="flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.85rem;padding:0.6rem 0.8rem;outline:none;transition:border-color 0.2s;"
             onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'">
-          <button onclick="quickAddPiece()" style="background:var(--accent);border:none;border-radius:8px;color:#0f0f0f;cursor:pointer;font-family:'Bebas Neue',sans-serif;font-size:0.95rem;letter-spacing:0.05em;padding:0 1.1rem;white-space:nowrap;">+ Add</button>
+          <button class="btn-autofill" onclick="quickAddPiece()" style="padding:0 1.1rem;">＋ Add</button>
         </div>
         <div class="pieces-scroll">
           <div class="pieces-list" id="piecesList"></div>
@@ -1630,12 +1703,12 @@ onAuthStateChanged(auth, async user => {
         <div id="bidSaveActions">
           <label style="display:flex;flex-direction:column;gap:.25rem;margin-top:1rem;font-family:'DM Mono',monospace;font-size:.7rem;color:var(--muted);">Drawing on the PDF
             <select id="bidPdfDrawing" onfocus="pdfDrawingOptionsRender()" style="background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text);padding:.5rem .6rem;font-family:'DM Sans',sans-serif;font-size:.85rem;"><option value="">No drawing on the PDF</option></select></label>
-          <button class="btn-print" style="margin-top:.6rem" onclick="saveBidPDF()">⬇ Save Bid as PDF</button>
+          <button class="btn-print" style="margin-top:.6rem" onclick="saveBidPDF()"><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg>Save bid as PDF</button>
           <button class="btn-print" onclick="tdOrderSheetFromBid()" title="Glass sizes, glass type, edges, holes and hardware for your supplier. No prices."><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg>Glass Order Sheet</button>
           <div style="font-family:'DM Mono',monospace;font-size:0.68rem;color:var(--muted);text-align:center;margin-top:0.35rem;"><svg class="ic" aria-hidden="true"><use href="#ic-alert"/></svg>Save the bid first — otherwise the PDF won't include the online approval link</div>
           <div class="save-bar" style="margin-top:0.75rem;margin-bottom:0;">
             <div class="save-bar-text" id="bidSaveStatus"><svg class="ic" aria-hidden="true"><use href="#ic-save"/></svg>Save this bid to the dashboard</div>
-            <button class="btn-save-job" id="btnSaveBid" onclick="saveJobToFirebase()">Save Bid</button>
+            <button class="btn-save-job" id="btnSaveBid" onclick="saveJobToFirebase()">Save bid</button>
           </div>
           <button id="btnCopyBidLink" onclick="copyBidLink()" style="width:100%;margin-top:0.6rem;background:rgba(126,212,160,0.12);border:1px solid rgba(126,212,160,0.35);border-radius:8px;color:#7ed4a0;cursor:pointer;font-family:'DM Mono',monospace;font-size:0.78rem;padding:0.65rem;transition:all 0.15s;" disabled title="Save the bid first to generate its link"><svg class="ic" aria-hidden="true"><use href="#ic-link"/></svg>Copy Approval Link</button>
         </div>
@@ -1703,7 +1776,7 @@ onAuthStateChanged(auth, async user => {
 
   <!-- DRAWING TAB -->
   <div class="tab-panel" id="tab-drawing">
-    <div id="drDenied" class="dr-denied"><b>Drawings can't be saved yet.</b> The database rules haven't been updated to allow the new <code>drawings</code> collection. Until they are, you can still draw, export PNG/PDF/SVG, and use <b>⬇ Save file</b> / <b>⬆ Open file</b> to keep your work.</div>
+    <div id="drDenied" class="dr-denied"><b>Drawings can't be saved yet.</b> The database rules haven't been updated to allow the new <code>drawings</code> collection. Until they are, you can still draw, export PNG/PDF/SVG, and use <b>Save file</b> / <b>Open file</b> to keep your work.</div>
 
     <div class="dr-bar">
       <select id="drListSel" class="dr-in" style="max-width:280px;" onchange="drOpen(this.value)"></select>
@@ -1712,13 +1785,13 @@ onAuthStateChanged(auth, async user => {
       <button class="dr-btn" onclick="drDuplicate()">⧉ Copy</button>
       <button class="dr-btn danger" onclick="drDelete()">✕ Delete</button>
       <span class="dr-sep"></span>
-      <button class="dr-btn" onclick="drExportFile()" title="Download this drawing as a file you can keep or send to another computer">⬇ Save file</button>
-      <button class="dr-btn" onclick="document.getElementById('drFileIn').click()">⬆ Open file</button>
+      <button class="dr-btn" onclick="drExportFile()" title="Download this drawing as a file you can keep or send to another computer"><svg class="ic" aria-hidden="true"><use href="#ic-save"/></svg>Save file</button>
+      <button class="dr-btn" onclick="document.getElementById('drFileIn').click()"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg>Open file</button>
       <input type="file" id="drFileIn" accept=".json,application/json" style="display:none" onchange="drImportFile(this)">
       <button class="dr-btn on" onclick="drToggleShower()" title="Enter the opening and get sized glass with hinges, handle and clamps placed"><svg class="ic" aria-hidden="true"><use href="#ic-shower"/></svg>Shower layout</button>
-      <button class="dr-btn" onclick="drSendToBid()" title="Copy this drawing's glass sizes and hardware into the bid open on the Bid tab">➜ Send to bid</button>
+      <button class="dr-btn" onclick="drSendToBid()" title="Copy this drawing's glass sizes and hardware into the bid open on the Bid tab"><svg class="ic" aria-hidden="true"><use href="#ic-clip"/></svg>Send to bid</button>
       <select id="drTplSel" class="dr-in" style="width:auto;" onchange="drUseTemplate(this)"></select>
-      <button class="dr-btn" onclick="drSaveTemplate()" title="Save this drawing as a reusable template on this computer">☆ Save as template</button>
+      <button class="dr-btn" onclick="drSaveTemplate()" title="Save this drawing as a reusable template on this computer"><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg>Save as template</button>
       <button class="dr-btn" onclick="drDeleteTemplate()" title="Delete one of your templates">✕ Template</button>
       <button class="dr-btn" onclick="drToggleImport()" title="Copy the glass pieces from a bid into this drawing (sizes only, no prices)"><svg class="ic" aria-hidden="true"><use href="#ic-clip"/></svg>Copy from a bid</button>
       <span id="drDirty" style="font-family:'DM Mono',monospace;font-size:.7rem;color:var(--muted);"></span>
@@ -1778,16 +1851,16 @@ onAuthStateChanged(auth, async user => {
     <div class="dr-export">
       <b>SHOP SHEET</b>
       <span style="font-size:.7rem;color:var(--muted);">dimensions, hole numbers, schedule, notes</span>
-      <button class="dr-btn" onclick="drExport('shop','pdf')">⬇ PDF</button>
-      <button class="dr-btn" onclick="drExport('shop','png')">⬇ PNG</button>
-      <button class="dr-btn" onclick="drExport('shop','svg')">⬇ SVG</button>
+      <button class="dr-btn" onclick="drExport('shop','pdf')">PDF</button>
+      <button class="dr-btn" onclick="drExport('shop','png')">PNG</button>
+      <button class="dr-btn" onclick="drExport('shop','svg')">SVG</button>
     </div>
     <div class="dr-export">
       <b>CUSTOMER VERSION</b>
       <span style="font-size:.7rem;color:var(--muted);">clean picture — send it only if they ask</span>
-      <button class="dr-btn" onclick="drExport('customer','pdf')">⬇ PDF</button>
-      <button class="dr-btn" onclick="drExport('customer','png')">⬇ PNG</button>
-      <button class="dr-btn" onclick="drExport('customer','svg')">⬇ SVG</button>
+      <button class="dr-btn" onclick="drExport('customer','pdf')">PDF</button>
+      <button class="dr-btn" onclick="drExport('customer','png')">PNG</button>
+      <button class="dr-btn" onclick="drExport('customer','svg')">SVG</button>
       <label style="font-size:.7rem;color:var(--muted);display:flex;gap:.3rem;align-items:center;"><input type="checkbox" id="drCustDims" onchange="DR.customerDims=this.checked;drRenderCanvas()"> Show overall sizes</label>
     </div>
   </div>
@@ -1809,11 +1882,11 @@ onAuthStateChanged(auth, async user => {
         <summary>1 &middot; The 60-second version</summary>
         <div class="tut-body">
           <ol>
-            <li><b>Bid Estimate tab:</b> enter the customer, add the glass or items, check the total.</li>
-            <li>Press <b>Save Bid</b>. The bid now shows on the Dashboard.</li>
-            <li>Press <b><svg class="ic" aria-hidden="true"><use href="#ic-link"/></svg>Copy Approval Link</b> and text or email it to the customer, or press <b>⬇ Save Bid as PDF</b> to send a document. Save first, or the PDF won't carry the approval link.</li>
+            <li><b>Bid tab:</b> enter the customer, add the glass or items, check the total.</li>
+            <li>Press <b>Save bid</b>. The bid now shows on the Dashboard.</li>
+            <li>Press <b><svg class="ic" aria-hidden="true"><use href="#ic-link"/></svg>Copy Approval Link</b> and text or email it to the customer, or press <b><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg>Save bid as PDF</b> to send a document. Save first, or the PDF won't carry the approval link.</li>
             <li>The customer opens the link, signs with their name and approves. <b>If they say yes by text, email or phone instead</b>, press <b>✓ Customer said yes</b> on the Dashboard — it does the same thing.</li>
-            <li>The bid turns <b>Accepted</b>, a <b>draft</b> invoice is created in Xero, and <b>"Order glass — [customer]"</b> goes on the Google Calendar until someone marks the glass ordered. Nothing is sent to the customer from Xero until someone approves that draft.</li>
+            <li>The bid turns <b>Approved</b>, a <b>draft</b> invoice is created in Xero, and <b>"Order glass — [customer]"</b> goes on the Google Calendar until someone marks the glass ordered. Nothing is sent to the customer from Xero until someone approves that draft.</li>
             <li>Mark the glass <b>Ordered</b>, then <b>Materials in</b>, then set the <b>Install date</b> (it goes on the Google Calendar), then mark it <b>Installed</b>.</li>
             <li>When the draft is approved in Xero the job moves to <b>Invoiced</b>. When the invoice is paid in full it moves to <b>Done</b>.</li>
           </ol>
@@ -1903,7 +1976,7 @@ onAuthStateChanged(auth, async user => {
         <summary>5 &middot; Customers and job info</summary>
         <div class="tut-body">
           <ul>
-            <li>At the top of the Bid Estimate tab, type the customer's name, or press <b>+ Customer</b> to pick a saved one and fill in their details.</li>
+            <li>At the top of the Bid tab, type the customer's name, or press <b>+ Customer</b> to pick a saved one and fill in their details.</li>
             <li>The <b>Customers</b> tab is where you add, edit and search saved customers (name, phone, email, address, billing address, company).</li>
             <li><b>Add an email.</b> It's where the automatic review request goes after the invoice is paid in full.</li>
             <li><b>Billing a contractor or company?</b> Tick <b>Bill a contractor or company (not the job site)</b> under Job Location. The name box becomes <b>Bill to (company)</b>, and you get <b>Attn</b>, <b>Billing Address</b> (blank = same as the job location) and <b>Job site name</b> (e.g. Tommy Bahama). The PDF shows Bill to / Job site, and the Xero invoice goes to the company with the job site and Attn listed at the top. Leave it unticked for homeowners.</li>
@@ -1940,7 +2013,7 @@ onAuthStateChanged(auth, async user => {
       <details class="tut-sec">
         <summary>8 &middot; The Drawing tab</summary>
         <div class="tut-body">
-          <p>The <b><svg class="ic" aria-hidden="true"><use href="#ic-pen"/></svg>Drawing</b> tab makes shop drawings. It is separate from the bid: nothing in it has a price, and nothing in it is added to a bid's price or the customer's approval page. To show a drawing on the bid PDF, save it here, then pick it under <b>Drawing on the PDF</b> on the Bid tab (above Save Bid as PDF) — the PDF shows its customer view, with no prices.</p>
+          <p>The <b><svg class="ic" aria-hidden="true"><use href="#ic-pen"/></svg>Drawing</b> tab makes shop drawings. It is separate from the bid: nothing in it has a price, and nothing in it is added to a bid's price or the customer's approval page. To show a drawing on the bid PDF, save it here, then pick it under <b>Drawing on the PDF</b> on the Bid tab (above Save bid as PDF) — the PDF shows its customer view, with no prices.</p>
           <h4>Start a drawing</h4>
           <ul>
             <li>Type a <b>Drawing name</b> (required to save), and a customer and job if you want them on the printout.</li>
@@ -1955,8 +2028,8 @@ onAuthStateChanged(auth, async user => {
             <li>Pick the layout from the pictures: door only, door + panel, panel + door + panel, door + notched panel (knee wall), 90° corner with a return, neo-angle, or a fixed panel. Also pick beveled or square hinges, clamps or U-channel for the fixed glass, which way the door opens, and an optional fixed transom.</li>
             <li>Enter the <b>left and right wall heights</b>. If they differ, the glass is cut to the shorter one and the shop notes flag it as out of plumb.</li>
             <li>Everything it draws is normal panels and markers, so you can fix anything by hand afterwards.</li>
-            <li><b>➜ Send to bid</b> copies the drawing's glass sizes and hardware counts into the bid open on the Bid tab. It asks first, it only adds lines, and the drawing stays separate. Glass type and edge copy from the bid's last piece; hardware takes its price from your price list or is left for you to fill in.</li>
-            <li><b>☆ Save as template</b> keeps a drawing you reuse; pick it later from <b><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg>My templates</b>. Templates are saved on that computer only.</li>
+            <li><b>Send to bid</b> copies the drawing's glass sizes and hardware counts into the bid open on the Bid tab. It asks first, it only adds lines, and the drawing stays separate. Glass type and edge copy from the bid's last piece; hardware takes its price from your price list or is left for you to fill in.</li>
+            <li><b>Save as template</b> keeps a drawing you reuse; pick it later from <b><svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg>My templates</b>. Templates are saved on that computer only.</li>
           </ul>
           <h4>Shape it</h4>
           <ul>
@@ -1983,7 +2056,7 @@ onAuthStateChanged(auth, async user => {
           <h4>Saving</h4>
           <ul>
             <li><b><svg class="ic" aria-hidden="true"><use href="#ic-save"/></svg>Save</b> stores the drawing in the app so everyone can open it from the list at the top. The app warns before you open another drawing with unsaved changes.</li>
-            <li><b>⬇ Save file</b> / <b>⬆ Open file</b> keep a copy as a file. <b>Download backup</b> (Dashboard → More ▾) includes saved drawings.</li>
+            <li><b>Save file</b> / <b>Open file</b> keep a copy as a file. <b>Download backup</b> (Dashboard → More ▾) includes saved drawings.</li>
             <li>Handy extras: <b>↶ ↷</b> undo and redo (or Ctrl+Z / Ctrl+Y), zoom and <b>Fit</b>, and <b>Snap</b> to a grid (1/8" to 6"). Delete removes the selected item and the arrow keys nudge it.</li>
             <li>Only the owner login can delete a saved drawing.</li>
           </ul>
@@ -1994,12 +2067,12 @@ onAuthStateChanged(auth, async user => {
         <summary>9 &middot; Saving, the PDF and the approval link</summary>
         <div class="tut-body">
           <ul>
-            <li><b>Save Bid</b> stores the bid on the Dashboard. To change a saved bid, press <b>Open</b> on the Dashboard, make your changes, and press Save Bid again.</li>
+            <li><b>Save bid</b> stores the bid on the Dashboard. To change a saved bid, press <b>Open</b> on the Dashboard, make your changes, and press Save bid again.</li>
             <li><b><svg class="ic" aria-hidden="true"><use href="#ic-link"/></svg>Copy Approval Link</b> is greyed out until the bid is saved. Send the copied link to the customer.</li>
-            <li><b>⬇ Save Bid as PDF</b> makes the customer document: descriptions and the total, with an <b>Approve online</b> button if the bid was saved first. With options, one PDF covers all of them. To put a drawing on it, pick one under <b>Drawing on the PDF</b> first.</li>
+            <li><b><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg>Save bid as PDF</b> makes the customer document: descriptions and the total, with an <b>Approve online</b> button if the bid was saved first. With options, one PDF covers all of them. To put a drawing on it, pick one under <b>Drawing on the PDF</b> first.</li>
             <li><b>Did they open it?</b> On the Dashboard a pending bid shows <b>Viewed 2×</b> (with when) once the customer opens the link, or <b>Not opened</b>. Opening it yourself on a logged-in device doesn't count.</li>
             <li><b><svg class="ic" aria-hidden="true"><use href="#ic-file"/></svg>Glass Order Sheet</b> makes a PDF for your supplier from the bid. First you pick the <b>supplier</b> (Oldcastle, Trulite, Wright Brothers and your other suppliers are in the list; type a new one and it's remembered), your <b>PO #</b>, the <b>needed-by</b> date, <b>pickup or delivery</b> to the job site, and who ordered it with a call-back phone. Untick pieces going to a different supplier and make a second sheet for them. Each piece has a note line for the supplier (IGU makeup and spacer colour, hole size, pattern). The sheet lists quantity, size, glass, edge, holes and notes, plus the hardware list. No prices. With options, it uses the option you're on.</li>
-            <li><b>↺ NEW BID</b> (top right) clears the form to start over. It asks first. <b>Help</b> (next to it) opens this guide.</li>
+            <li><b>＋ New bid</b> (top right) clears the form and starts a new bid. It asks first. <b>Help</b> (next to it) opens this guide.</li>
             <li>If you try to leave a bid that has unsaved changes, the app asks before you go.</li>
             <li><b>Price valid until</b> (next to the date) is filled in 30 days ahead on new bids. After that date the customer can't approve the link; they're asked to contact you for an updated price. Change the date, or clear it for no expiry. It also prints on the PDF.</li>
             <li>On the approval page the customer can also <b>Request changes</b> (you get an email, and the bid shows <b>✎ Changes requested</b> and appears under Needs attention) or <b>Decline</b> with a reason. Saving the revised bid clears the change request; send the link again. A declined bid can't be approved until you press <b>↺ Reopen</b>. If a customer says no by phone, use <b>✕ Mark declined</b> on the Dashboard.</li>
@@ -2012,7 +2085,7 @@ onAuthStateChanged(auth, async user => {
       <details class="tut-sec">
         <summary>10 &middot; The Dashboard and what happens after approval</summary>
         <div class="tut-body">
-          <p>Each job moves through four stages: <b>Bid</b> &rarr; <b>Accepted</b> &rarr; <b>Invoiced</b> &rarr; <b>Done</b>. Use the filter buttons or the search box (customer, job, location or invoice number) to find one.</p>
+          <p>Each job moves through four stages: <b>Bid</b> &rarr; <b>Approved</b> &rarr; <b>Invoiced</b> &rarr; <b>Done</b>. Use the filter buttons or the search box (customer, job, location or invoice number) to find one.</p>
           <h4>Needs attention</h4>
           <p>The row at the top shows only what needs doing, with problems first in red. Click one to list just those jobs; click it again to show everything. When there's nothing to do it says so.</p>
           <ul>
@@ -3497,8 +3570,24 @@ function calculate() {
 // ─────────────────────────────────────────────────
 // RESET
 // ─────────────────────────────────────────────────
+// Bid dock: mirrors the total; shown on the Bid tab while the real Save button is off screen.
+(function bidDockInit() {
+  const go = () => {
+    const dock = document.getElementById('bidDock'), tot = document.getElementById('grandTotal'), save = document.getElementById('btnSaveBid'), tab = document.getElementById('tab-bid');
+    if (!dock || !tot || !save || !tab) return setTimeout(go, 300);
+    let saveVisible = false;
+    const sync = () => { document.getElementById('bidDockTotal').textContent = tot.textContent; const on = tab.classList.contains('active') && !saveVisible && document.getElementById('appContainer').style.display !== 'none'; dock.classList.toggle('show', on); dock.setAttribute('aria-hidden', on ? 'false' : 'true'); };
+    new MutationObserver(sync).observe(tot, { childList: true, characterData: true, subtree: true });
+    new MutationObserver(sync).observe(tab, { attributes: true, attributeFilter: ['class'] });
+    new IntersectionObserver(es => { saveVisible = es[0].isIntersecting; sync(); }).observe(save);
+    window.bidDockSync = sync; sync();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();
+function newBidFromHeader() { if (resetBid() !== false) switchTab('bid'); }
+window.newBidFromHeader = newBidFromHeader;
 function resetBid() {
-  if (!confirm('Start a new bid? This will clear everything.')) return;
+  if (!confirm('Start a new bid? This will clear everything.')) return false;
   optionStates = null; activeOptionIdx = 0;
 
   pieces=[]; hardware=[]; labor=[]; extras=[];
@@ -4710,7 +4799,7 @@ function renderDashboard() {
     const dateStr = job.date ? new Date(job.date+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}) : '—';
     const isAcceptedBid = job.type === 'bid' && job.status === 'accepted';
     const isPendingBid = job.type === 'bid' && job.status !== 'accepted';
-    const stageLabels = { bid: 'Bid', accepted: '✓ Accepted', invoiced: 'Invoiced', done: '✓ Done' };
+    const stageLabels = { bid: 'Bid', accepted: '✓ Approved', invoiced: 'Invoiced', done: '✓ Done' };
     const statusLabel = job.type === 'bid' ? stageLabels[getPipelineStage(job)] : (job.status||'draft');
     const amountColor = isAcceptedBid ? 'var(--green)' : job.type==='invoice'&&job.status==='paid' ? 'var(--green)' : job.type==='invoice'&&job.status==='overdue' ? '#e06060' : job.type==='invoice' ? 'var(--invoice-accent)' : 'var(--text)';
     const _opts = getJobOptions(job), _chosen = jobChosenOption(job);
@@ -4734,7 +4823,7 @@ function renderDashboard() {
       </div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:0.25rem;flex-shrink:0;">
         <div class="job-amount" style="color:${amountColor};">${amountText}</div>
-        ${job.xeroInvoiceId && statusLabel === '✓ Accepted' ? '' : `<span class="job-status-badge ${isAcceptedBid ? 'paid' : job.type==='bid'?'bid':escapeHtml(job.status||'draft')}">${escapeHtml(statusLabel)}</span>`}
+        ${job.xeroInvoiceId && statusLabel === '✓ Approved' ? '' : `<span class="job-status-badge ${isAcceptedBid ? 'paid' : job.type==='bid'?'bid':escapeHtml(job.status||'draft')}">${escapeHtml(statusLabel)}</span>`}
         ${optionBadge}
         ${typeof tdJobBadges === 'function' ? tdJobBadges(job) : ''}
         ${job.xeroInvoiceId ? `<span class="job-status-badge paid" title="Created in Xero">✓ Invoiced${job.xeroInvoiceNumber ? ' — '+escapeHtml(job.xeroInvoiceNumber) : ''}</span>` : ''}
@@ -7009,7 +7098,7 @@ function tdJobBadges(job) {
   if (tdStage(job) === 'bid' && (Number(job.viewCount) || 0) > 0) {
     const lv = new Date(job.lastViewedAt), when = isNaN(lv) ? '' : ' · ' + lv.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' ' + lv.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
     const first = job.firstViewedAt ? 'First opened ' + new Date(job.firstViewedAt).toLocaleString('en-US') : '';
-    out.push(`<span class="job-status-badge" style="color:#7ab8e0;border-color:rgba(122,184,224,.45)" title="${escapeHtml(first)}">👁 Viewed ${Number(job.viewCount)}×${escapeHtml(when)}</span>`);
+    out.push(`<span class="job-status-badge" style="color:#7ab8e0;border-color:rgba(122,184,224,.45)" title="${escapeHtml(first)}">Viewed ${Number(job.viewCount)}×${escapeHtml(when)}</span>`);
   } else if (tdStage(job) === 'bid' && job.status !== 'accepted' && !(job.customerResponse && job.customerResponse.type)) out.push(`<span class="job-status-badge" style="color:var(--muted)" title="The customer hasn't opened the link yet (or it wasn't sent)">Not opened</span>`);
   if (tdStage(job) === 'bid' && job.savedAt) { const d = tdDaysSince(job.savedAt); if (d >= TD_WAIT_DAYS) out.push(`<span class="job-status-badge" style="color:#e0a060;border-color:rgba(224,160,96,.4)">${ic('clock')}${d} days</span>`); }
   if (job.glassOrderedAt && !job.materialsInAt && !job.installDoneAt) {
@@ -7021,7 +7110,7 @@ function tdJobBadges(job) {
   if (job.materialsInAt && !job.installDoneAt) out.push(`<span class="job-status-badge paid" title="Materials in ${escapeHtml(new Date(job.materialsInAt).toLocaleDateString('en-US'))}">${ic('box')}Materials in</span>`);
   if (job.installDate) out.push(`<span class="job-status-badge" title="${job.googleEventId ? 'On the Google Calendar' : 'Not on the Google Calendar yet'}">${ic('cal')}${escapeHtml(new Date(job.installDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + (job.installTime ? ' ' + tdTime12(job.installTime) : ''))}</span>`);
   if (job.installDoneAt) out.push(`<span class="job-status-badge paid">${ic('wrench')}Installed</span>`);
-  if (job.changeOrderUnpaid) out.push(`<span class="job-status-badge" style="${warn}" title="Main invoice paid; a change-order invoice is still unpaid in Xero">⚠ Change order unpaid</span>`);
+  if (job.changeOrderUnpaid) out.push(`<span class="job-status-badge" style="${warn}" title="Main invoice paid; a change-order invoice is still unpaid in Xero">Change order unpaid</span>`);
   return out.join('');
 }
 function tdJobActions(job) {
@@ -7458,7 +7547,7 @@ async function tdOpenOrder(info, base, jobId) {
     ${rowsHtml}
     ${info.hw.some(h => String(h.name || '').trim()) ? `<label style="display:flex;gap:.4rem;align-items:center;font-size:.8rem;margin-top:.6rem;"><input type="checkbox" id="tdoHw" checked> Include the hardware list (${info.hw.filter(h => String(h.name || '').trim()).length})</label>` : ''}
     ${jobId ? `<label style="display:flex;gap:.4rem;align-items:center;font-size:.8rem;margin-top:.4rem;"><input type="checkbox" id="tdoMark" ${job && job.glassOrderedAt ? '' : 'checked'}> Mark this job "materials ordered" and save the supplier, PO, needed-by date and pickup/delivery on it</label>` : ''}
-    <div style="display:flex;gap:.5rem;margin-top:1rem;justify-content:flex-end;"><button class="btn-remove" style="width:auto;padding:.4rem .8rem" onclick="hwClose()">Cancel</button><button class="btn-add" style="width:auto;margin:0" onclick="tdConfirmOrder()">⬇ Download order sheet</button></div>`);
+    <div style="display:flex;gap:.5rem;margin-top:1rem;justify-content:flex-end;"><button class="btn-remove" style="width:auto;padding:.4rem .8rem" onclick="hwClose()">Cancel</button><button class="btn-add" style="width:auto;margin:0" onclick="tdConfirmOrder()">Download order sheet</button></div>`);
 }
 async function tdConfirmOrder() {
   const o = TD_ORD; if (!o) return;
@@ -7758,7 +7847,7 @@ function ldRender() {
     const st = l.status === 'new' ? '<span class="ld-new">NEW</span>' : l.status === 'contacted' ? '<span class="job-status-badge">Contacted</span>' : '<span class="job-status-badge">Closed</span>';
     const tel = String(l.phone || '').replace(/[^0-9+]/g, '');
     h += `<div class="ld-card"><div class="ld-top"><b>${escapeHtml(l.name || 'No name')}</b> ${st}<span class="ld-when">${escapeHtml(when)}</span></div>
-      <div class="ld-line">${tel ? `<a href="tel:${escapeHtml(tel)}">📞 ${escapeHtml(l.phone)}</a>` : ''}${l.email ? ` · <a href="mailto:${escapeHtml(l.email)}">${escapeHtml(l.email)}</a>` : ''}${l.place ? ' · 📍 ' + escapeHtml(l.place) : ''}</div>
+      <div class="ld-line">${tel ? `<a href="tel:${escapeHtml(tel)}">${escapeHtml(l.phone)}</a>` : ''}${l.email ? ` · <a href="mailto:${escapeHtml(l.email)}">${escapeHtml(l.email)}</a>` : ''}${l.place ? ' · ' + escapeHtml(l.place) : ''}</div>
       <div class="ld-line">${escapeHtml(ldSummary(l.design))}</div>
       ${ldDetails(l.design) ? `<div class="ld-line">${escapeHtml(ldDetails(l.design))}</div>` : ''}
       <div class="ld-line">${+l.lo ? `Website showed <b>${escapeHtml(fmt(+l.lo))} – ${escapeHtml(fmt(+l.hi))}</b> (their measurements)` : 'No price shown on the website'}</div>
@@ -7766,7 +7855,7 @@ function ldRender() {
       <div class="ld-acts">${b('＋ Start bid', `ldStartBid('${l.id}')`, 'Open a new bid with their contact details filled in')}${b('<svg class="ic" aria-hidden="true"><use href="#ic-pen"/></svg>Open in Drawing', `ldOpenDrawing('${l.id}')`, 'Open the shower builder with their sizes filled in')}` +
       (l.status === 'new' ? b('✓ Contacted', `ldSet('${l.id}','contacted')`, 'Mark that you called them') : '') +
       (l.status !== 'closed' ? b('✕ Close', `ldSet('${l.id}','closed')`, 'Done with this request (won, lost, or spam)') : b('↺ Reopen', `ldSet('${l.id}','contacted')`, 'Reopen')) +
-      (owner ? b('🗑', `ldDelete('${l.id}')`, 'Delete permanently', 'style="color:#e08080"') : '') + `</div></div>`;
+      (owner ? b('Delete', `ldDelete('${l.id}')`, 'Delete permanently', 'style="color:#e08080"') : '') + `</div></div>`;
   });
   box.innerHTML = h;
 }
