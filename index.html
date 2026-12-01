@@ -1342,6 +1342,8 @@ onAuthStateChanged(auth, async user => {
   /* header: slim bar */
   header.app-head { display:flex; align-items:center; gap:.7rem; padding:.85rem 0; margin:0 0 1rem; border-bottom:1px solid var(--border); }
   .app-logo { width:34px; height:34px; object-fit:contain; border-radius:6px; flex:none; }
+  .app-home { display:flex; align-items:center; gap:.7rem; background:none; border:0; padding:.2rem .35rem .2rem .2rem; margin-left:-.2rem; border-radius:8px; cursor:pointer; color:inherit; }
+  .app-home:hover { background:var(--surface2); }
   .app-name { font-size:1.02rem; font-weight:600; color:var(--text); white-space:nowrap; }
   .app-actions { margin-left:auto; display:flex; align-items:center; gap:.35rem; }
   @media (max-width:560px) { .app-name { font-size:.92rem; } .app-actions .btn-quiet { padding:.4rem .5rem; } }
@@ -1459,8 +1461,10 @@ onAuthStateChanged(auth, async user => {
 <div id="appContainer" style="display:none;">
 <div class="container">
   <header class="app-head">
-    <img src="logo.png" alt="" class="app-logo">
-    <div class="app-name">American Legacy Glass</div>
+    <button type="button" class="app-home" onclick="switchTab('dashboard')" title="Go to the Dashboard" aria-label="American Legacy Glass — go to the Dashboard">
+      <img src="logo.png" alt="" class="app-logo">
+      <span class="app-name">American Legacy Glass</span>
+    </button>
     <div class="app-actions">
       <button id="headerResetBtn" class="btn-primary" onclick="newBidFromHeader()">＋ New bid</button>
       <button class="btn-quiet" onclick="openTutorial()" title="How to use this app">Help</button>
