@@ -341,21 +341,6 @@ function advice() {
   return { rec, notes };
 }
 function renderAdvice() { $('rec').innerHTML = ''; }
-function renderAdviceOld() {
-  const a = advice(), box = $('rec');
-  if (!a.notes.length) { box.innerHTML = ''; return; }
-  const warn = a.notes.some(n => n.w);
-  let btn = '';
-  if (a.panelRules) {
-    const moveDoor = a.rec && a.rec !== S.side, fixHinge = a.notes.some(n => n.fix === 'hinge');
-    if (moveDoor || fixHinge) btn = `<br><button type="button" id="useRec">${moveDoor ? 'Door on the ' + a.rec + ', hinged off the wall' : 'Hinge it off the wall'}</button>`;
-  } else if (warn && a.rec && a.rec !== (hasHandle(S.layout) ? S.handle : S.side)) btn = `<br><button type="button" id="useRec">${S.layout === 'panel' ? 'Open it on the ' + a.rec : 'Open the door on the ' + a.rec}</button>`;
-  box.innerHTML = `<div class="tip ${warn ? 'warn' : ''}">${a.notes.map(n => esc(n.t)).join('<br>')}${btn}</div>`;
-  const b = $('useRec'); if (b) b.onclick = () => {
-    if (a.panelRules) { if (a.rec) S.side = a.rec; S.handle = S.layout === 'corner' ? S.side : other(S.side); }
-    else { if (hasPlace(S.layout)) S.side = a.rec; S.handle = a.rec; }
-    S.sideTouched = S.handleTouched = true; renderChoices(); update(); };
-}
 
 // ── pictures for option cards ──
 function thumb(k) {
@@ -656,11 +641,6 @@ function cards(id, opts, key, after) {
   $(id).querySelectorAll('.card').forEach(b => b.onclick = () => { S[key] = b.dataset.k; if (after) after(); renderChoices(); update(); });
 }
 function autoSide() { /* suggestions removed: the customer's choices are left as they set them */ }
-function autoSideOld() {
-  const a = advice();
-  if (a.panelRules) { if (a.rec && !S.sideTouched) S.side = a.rec; if (!S.handleTouched) S.handle = S.layout === 'corner' ? S.side : other(S.side); return; }
-  if (!a.rec) return; if (!S.sideTouched) S.side = a.rec; if (!S.handleTouched) S.handle = a.rec;
-}
 function renderChoices() {
   const L = S.layout;
   cards('layouts', LAYOUTS, 'layout', () => {
