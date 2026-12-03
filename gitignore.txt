@@ -1,0 +1,36 @@
+# --- Secrets: never commit these ---
+.env
+.env.*
+.dev.vars
+*.pem
+*.key
+*service-account*.json
+*serviceAccount*.json
+*credentials*.json
+secrets/
+
+# --- Cloudflare / Wrangler local files ---
+.wrangler/
+
+# --- Node ---
+node_modules/
+npm-debug.log*
+
+# --- Test and browser-check output ---
+test-results/
+playwright-report/
+screenshots/
+
+# --- Editor / OS junk ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# --- Personal Claude Code settings (the shared CLAUDE.md IS committed) ---
+.claude/settings.local.json
+
+# --- Handoff zips and scratch ---
+*.zip
+scratch/
