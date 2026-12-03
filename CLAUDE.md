@@ -23,12 +23,11 @@ Everything runs on free tiers: Firebase, Cloudflare Workers, Resend (100/day, 3,
 ## Files
 | File | What it is | Where it runs |
 |---|---|---|
-| `finalprojectcomplete45.html` | Staff app: bids, dashboard, schedule, customers, drawings, PDFs | GitHub Pages |
-| `view-bid.html` | Customer bid page: sign, decline, request changes, change orders | GitHub Pages |
-| `builder.html` | Public shower designer that sends leads. **Not linked from the website yet** (waiting on Chris's prices) | GitHub Pages |
-| `worker/morning-frost.js` | Cloudflare Worker "morning-frost" | Cloudflare (deployed by hand) |
-| `firestore/firestore.rules` | Firestore rules | Firebase `glass-bidding-and-invoicing` (deployed by hand) |
-| `tests/` | Node test harness for the Worker | Run `node test.mjs` inside `tests/` |
+| `index.html` | Staff app (bids, dashboard, schedule, customers, drawings, PDFs). Called "finalprojectcomplete45" in older handoffs. | GitHub Pages |
+| `view-bid.html` | Customer bid page | GitHub Pages |
+| `builder.html` | Public shower designer (not linked from the website yet) | GitHub Pages |
+
+The Worker, Firestore rules and Worker tests are NOT in this repo yet. Don't create or guess them.
 
 Note: `tests/worker.mjs` is a **copy** of the Worker. When the Worker changes, update that copy too, or the tests are testing old code.
 
@@ -46,9 +45,8 @@ Note: `tests/worker.mjs` is a **copy** of the Worker. When the Worker changes, u
 - The Drawing tab is cramped on phones.
 
 ## Testing before you hand back a change
-1. `node test.mjs` in `tests/`. All tests must pass.
-2. Do a Playwright browser check of any page you touched, and look at the screenshots, including on a phone-sized screen.
-3. Syntax-check the inline scripts of any HTML you changed.
+1. Do a Playwright browser check of any page you touched, and look at the screenshots, including on a phone-sized screen.
+2. Syntax-check the inline scripts of any HTML you changed.
 
 ## Off limits
 **ClearBid** is a separate multi-shop product with its own Firebase, Worker and repo. Never mix its code in here, and never point ALG at its services.
