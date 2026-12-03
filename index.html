@@ -311,6 +311,7 @@ onAuthStateChanged(auth, async user => {
 
   /* Pieces */
   .pieces-scroll { max-height: 320px; overflow-y: auto; padding-right: 2px; }
+  @media (max-width: 700px) { .pieces-scroll { max-height: none; } }
   .pieces-scroll::-webkit-scrollbar { width: 4px; }
   .pieces-scroll::-webkit-scrollbar-track { background: transparent; }
   .pieces-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
@@ -852,6 +853,7 @@ onAuthStateChanged(auth, async user => {
   .fab-row.active .fab-row-name { color: var(--accent); }
   .fab-row-price { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: var(--accent2); }
   .fab-row-line { color: var(--accent); margin-left: 0.5rem; }
+  .fab-row-pcs { color: var(--muted); white-space: nowrap; }
   .fab-stepper { display: flex; align-items: center; flex-shrink: 0; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; }
   .fab-row.active .fab-stepper { border-color: rgba(255,255,255,0.3); }
   .fab-stepper .fab-qty-btn {
@@ -2862,8 +2864,17 @@ function buildAddonRow(p, i) {
 }
 
 let _expandedPieces = new Set();
+// Fabrication panel open/closed per piece id, once the user has opened, closed
+// or used it. Without an entry it opens when the piece has fabrication (as before).
+// Forgotten when the piece is collapsed, so leaving a piece resets it.
+const _fabPanelOpen = new Map();
+function isFabPanelOpen(p) {
+  if (_fabPanelOpen.has(p.id)) return _fabPanelOpen.get(p.id);
+  return !!(p.fabrications && Object.keys(p.fabrications).length);
+}
 
 function togglePieceExpanded(id) {
+  _fabPanelOpen.delete(id);
   if (_expandedPieces.has(id)) _expandedPieces.delete(id);
   else _expandedPieces.add(id);
   renderPieces();
@@ -2911,13 +2922,13 @@ function buildStandardPieceDetails(p, i, perim, edgeTotal, showEdge, glassTotal,
         ${showEdge ? `<div class="piece-edge-total">${fmt(edgeTotal)}</div>` : ''}
       </div>
       <div class="fab-section">
-        <div class="fab-section-toggle ${(p.fabrications&&Object.keys(p.fabrications).length)?'open':''}" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open');">
+        <div class="fab-section-toggle ${isFabPanelOpen(p)?'open':''}" onclick="_fabPanelOpen.set(pieces[${i}].id, this.classList.toggle('open'));this.nextElementSibling.classList.toggle('open');">
           <span class="fab-toggle-arrow">▶</span>
           <span>FABRICATION</span>
           <span class="fab-toggle-hint">holes, notches, cut-outs</span>
           ${p.fabrications && Object.keys(p.fabrications).length ? `<span class="fab-total-badge">${Object.keys(p.fabrications).length} selected · ${fmt(getPieceFabTotal(p))}</span>` : ''}
         </div>
-        <div class="fab-panel ${(p.fabrications&&Object.keys(p.fabrications).length)?'open':''}">
+        <div class="fab-panel ${isFabPanelOpen(p)?'open':''}">
           ${buildFabPanelGroups(p, i)}
         </div>
       </div>`;
@@ -2954,8 +2965,10 @@ function buildFabPanelGroups(p, i) {
   const leftovers = Object.keys(lookup).filter(n => !used.has(n));
   if (leftovers.length) groups.push({ label: 'Other', names: leftovers });
 
-  // Same price math the panel has always shown
-  const sqft = (getPieceW(p) * getPieceH(p)) / 144 * (p.qty || 1);
+  // Same sqft and piece-qty math as getPieceFabTotal, so the row matches what the bid adds
+  const pieceQty = parseFloat(p.qty) || 1;
+  const rawSqft = (getPieceW(p) * getPieceH(p)) / 144 * pieceQty;
+  const sqft = roundSqft ? Math.ceil(rawSqft) : rawSqft;
   const col = fabColForThickness(p.thickness);
   const row = (name) => {
     const { item, insulated } = lookup[name];
@@ -2971,7 +2984,7 @@ function buildFabPanelGroups(p, i) {
     const priceText = na ? 'Not available at this thickness' : '$' + price.toFixed(2) + unit;
     const lineText = !active ? '' : (item.perSqft
       ? '<span class="fab-row-line">added to glass rate</span>'
-      : '<span class="fab-row-line">= ' + fmt((price||0)*fabQty) + '</span>');
+      : '<span class="fab-row-line">= ' + fmt((price||0)*fabQty*pieceQty) + (pieceQty !== 1 ? ' <span class="fab-row-pcs">(' + fabQty + ' × ' + pieceQty + ' pcs)</span>' : '') + '</span>');
     return `<div class="fab-row${active?' active':''}${na?' na':''}">
       <div class="fab-row-info">
         <span class="fab-row-name">${label}</span>
@@ -5002,6 +5015,7 @@ document.getElementById('piecesList').addEventListener('click', function(e) {
     const delta = parseInt(qtyBtn.dataset.delta);
     if (!pieces[pi].fabrications) pieces[pi].fabrications = {};
     const current = pieces[pi].fabrications[name] || 0;
+    _fabPanelOpen.set(pieces[pi].id, true); // keep the panel open while it's being used, even at 0
     setFabQty(pi, name, current + delta);
     return;
   }
