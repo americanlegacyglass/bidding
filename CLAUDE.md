@@ -29,8 +29,6 @@ Everything runs on free tiers: Firebase, Cloudflare Workers, Resend (100/day, 3,
 
 The Worker, Firestore rules and Worker tests are NOT in this repo yet. Don't create or guess them.
 
-Note: `tests/worker.mjs` is a **copy** of the Worker. When the Worker changes, update that copy too, or the tests are testing old code.
-
 ## Architecture
 - **Firebase Auth:** one shared owner login plus an "employee" role, with PIN steps in places. Public sign-up is OFF. This is confirmed, so don't raise it.
 - **Firestore collections:** `jobs`, `customers`, `drawings`, `leads`, `shopSettings`, `publicPricing`, `staffUsers`, `config`.
