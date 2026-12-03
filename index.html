@@ -311,6 +311,7 @@ onAuthStateChanged(auth, async user => {
 
   /* Pieces */
   .pieces-scroll { max-height: 320px; overflow-y: auto; padding-right: 2px; }
+  @media (max-width: 700px) { .pieces-scroll { max-height: none; } }
   .pieces-scroll::-webkit-scrollbar { width: 4px; }
   .pieces-scroll::-webkit-scrollbar-track { background: transparent; }
   .pieces-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
@@ -819,22 +820,58 @@ onAuthStateChanged(auth, async user => {
   .fab-section-toggle:hover { color: var(--accent2); }
   .fab-section-toggle .fab-toggle-arrow { transition: transform 0.2s; font-size: 0.7rem; }
   .fab-section-toggle.open .fab-toggle-arrow { transform: rotate(90deg); }
-  .fab-panel {
-    display: none;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-    padding-top: 0.5rem;
-  }
+  .fab-toggle-hint { text-transform: none; letter-spacing: 0; font-family: 'DM Sans', sans-serif; font-size: 0.72rem; opacity: 0.7; }
+  .fab-section-toggle.open .fab-toggle-hint { display: none; }
+  .fab-section-toggle { min-height: 40px; flex-wrap: wrap; }
+  .fab-panel { display: none; flex-direction: column; gap: 0.9rem; padding-top: 0.4rem; }
   .fab-panel.open { display: flex; }
   .fab-group-label {
-    width: 100%;
+    display: flex; align-items: center; gap: 0.5rem;
     font-family: 'DM Mono', monospace;
-    font-size: 0.6rem;
+    font-size: 0.62rem;
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--muted);
-    margin-top: 0.4rem;
-    margin-bottom: 0.1rem;
+    padding-bottom: 0.35rem;
+    margin-bottom: 0.45rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .fab-group-count { letter-spacing: 0.06em; color: var(--accent); background: rgba(255,255,255,0.08); border-radius: 4px; padding: 0.1rem 0.4rem; }
+  .fab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 0.45rem; }
+  .fab-row {
+    display: flex; align-items: center; gap: 0.6rem;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.45rem 0.45rem 0.45rem 0.7rem;
+    min-height: 52px;
+  }
+  .fab-row.active { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.4); }
+  .fab-row.na { opacity: 0.4; }
+  .fab-row-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+  .fab-row-name { font-family: 'DM Sans', sans-serif; font-size: 0.82rem; color: var(--text); line-height: 1.25; }
+  .fab-row.active .fab-row-name { color: var(--accent); }
+  .fab-row-price { font-family: 'DM Mono', monospace; font-size: 0.68rem; color: var(--accent2); }
+  .fab-row-line { color: var(--accent); margin-left: 0.5rem; }
+  .fab-row-pcs { color: var(--muted); white-space: nowrap; }
+  .fab-stepper { display: flex; align-items: center; flex-shrink: 0; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; }
+  .fab-row.active .fab-stepper { border-color: rgba(255,255,255,0.3); }
+  .fab-stepper .fab-qty-btn {
+    width: 36px; height: 36px;
+    background: rgba(255,255,255,0.06); border: none; color: var(--text);
+    cursor: pointer; font-size: 1.05rem; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    touch-action: manipulation;
+  }
+  .fab-stepper .fab-qty-btn:hover:not(:disabled) { background: rgba(255,255,255,0.14); }
+  .fab-stepper .fab-qty-btn:disabled { opacity: 0.35; cursor: default; }
+  .fab-qty { font-family: 'DM Mono', monospace; font-size: 0.85rem; min-width: 28px; text-align: center; color: var(--muted); }
+  .fab-row.active .fab-qty { color: var(--accent); }
+  @media (max-width: 580px) {
+    .fab-grid { grid-template-columns: 1fr; }
+    .fab-section-toggle { min-height: 44px; }
+    .fab-stepper .fab-qty-btn { width: 44px; height: 44px; font-size: 1.2rem; }
+    .fab-qty { min-width: 32px; }
   }
   .fab-chip {
     display: inline-flex;
@@ -2827,8 +2864,17 @@ function buildAddonRow(p, i) {
 }
 
 let _expandedPieces = new Set();
+// Fabrication panel open/closed per piece id, once the user has opened, closed
+// or used it. Without an entry it opens when the piece has fabrication (as before).
+// Forgotten when the piece is collapsed, so leaving a piece resets it.
+const _fabPanelOpen = new Map();
+function isFabPanelOpen(p) {
+  if (_fabPanelOpen.has(p.id)) return _fabPanelOpen.get(p.id);
+  return !!(p.fabrications && Object.keys(p.fabrications).length);
+}
 
 function togglePieceExpanded(id) {
+  _fabPanelOpen.delete(id);
   if (_expandedPieces.has(id)) _expandedPieces.delete(id);
   else _expandedPieces.add(id);
   renderPieces();
@@ -2876,53 +2922,88 @@ function buildStandardPieceDetails(p, i, perim, edgeTotal, showEdge, glassTotal,
         ${showEdge ? `<div class="piece-edge-total">${fmt(edgeTotal)}</div>` : ''}
       </div>
       <div class="fab-section">
-        <div class="fab-section-toggle ${(p.fabrications&&Object.keys(p.fabrications).length)?'open':''}" onclick="this.classList.toggle('open');this.nextElementSibling.classList.toggle('open');">
+        <div class="fab-section-toggle ${isFabPanelOpen(p)?'open':''}" onclick="_fabPanelOpen.set(pieces[${i}].id, this.classList.toggle('open'));this.nextElementSibling.classList.toggle('open');">
           <span class="fab-toggle-arrow">▶</span>
           <span>FABRICATION</span>
+          <span class="fab-toggle-hint">holes, notches, cut-outs</span>
           ${p.fabrications && Object.keys(p.fabrications).length ? `<span class="fab-total-badge">${Object.keys(p.fabrications).length} selected · ${fmt(getPieceFabTotal(p))}</span>` : ''}
         </div>
-        <div class="fab-panel ${(p.fabrications&&Object.keys(p.fabrications).length)?'open':''}">
-          ${FABRICATION_TYPES.filter(g => p.glassCategory === 'insulated' ? g.insulated : !g.insulated).map(g => {
-            const isSpecial = g.group === 'Special Fabrication';
-            const isInsulated = g.insulated;
-            const sqft = (getPieceW(p) * getPieceH(p)) / 144 * (p.qty || 1);
-            return `<div class="fab-group-label">${g.group}</div>
-            ${g.items.map(item => {
-              const col = fabColForThickness(p.thickness);
-              const price = isInsulated
-                ? (sqft <= 50 ? item.under50 : item.over50) * personMultiplier()
-                : (item[col] != null ? item[col] * personMultiplier() : null);
-              const fabQty = (p.fabrications && p.fabrications[item.name]) || 0;
-              const active = fabQty > 0;
-              const naStyle = price == null ? 'opacity:0.4;pointer-events:none;' : '';
-              const encodedName = encodeURIComponent(item.name);
-              if (isSpecial || isInsulated) {
-                return `<div class="fab-chip ${active?'active':''}" style="${naStyle};padding:0.25rem 0.4rem 0.25rem 0.6rem;display:flex;align-items:center;gap:0.4rem;">
-                  <span style="flex:1;font-size:0.75rem;">${item.name}</span>
-                  <span class="fab-chip-price">${price != null ? '$'+price.toFixed(2)+' ea' : 'N/A'}</span>
-                  <div style="display:flex;align-items:center;border:1px solid ${active?'rgba(255,255,255,0.3)':'var(--border)'};border-radius:5px;overflow:hidden;flex-shrink:0;">
-                    <button class="fab-qty-btn" data-pi="${i}" data-name="${encodedName}" data-delta="-1" style="background:rgba(255,255,255,0.06);border:none;color:var(--text);cursor:pointer;font-size:0.9rem;width:24px;height:24px;display:flex;align-items:center;justify-content:center;">−</button>
-                    <span style="font-family:'DM Mono',monospace;font-size:0.8rem;min-width:20px;text-align:center;color:${active?'var(--accent)':'var(--muted)'};">${fabQty}</span>
-                    <button class="fab-qty-btn" data-pi="${i}" data-name="${encodedName}" data-delta="1" style="background:rgba(255,255,255,0.06);border:none;color:var(--text);cursor:pointer;font-size:0.9rem;width:24px;height:24px;display:flex;align-items:center;justify-content:center;">+</button>
-                  </div>
-                  ${active ? `<span style="font-family:'DM Mono',monospace;font-size:0.72rem;color:var(--accent);flex-shrink:0;">${fmt((price||0)*fabQty)}</span>` : ''}
-                </div>`;
-              } else {
-                return `<div class="fab-chip ${active?'active':''}" style="${naStyle};padding:0.25rem 0.4rem 0.25rem 0.6rem;display:flex;align-items:center;gap:0.4rem;">
-                  <span style="flex:1;font-size:0.75rem;">${item.name}</span>
-                  <span class="fab-chip-price">${price != null ? '$'+price.toFixed(2)+' ea' : 'N/A'}</span>
-                  <div style="display:flex;align-items:center;border:1px solid ${active?'rgba(255,255,255,0.3)':'var(--border)'};border-radius:5px;overflow:hidden;flex-shrink:0;">
-                    <button class="fab-qty-btn" data-pi="${i}" data-name="${encodedName}" data-delta="-1" style="background:rgba(255,255,255,0.06);border:none;color:var(--text);cursor:pointer;font-size:0.9rem;width:24px;height:24px;display:flex;align-items:center;justify-content:center;">−</button>
-                    <span style="font-family:'DM Mono',monospace;font-size:0.8rem;min-width:20px;text-align:center;color:${active?'var(--accent)':'var(--muted)'};">${fabQty}</span>
-                    <button class="fab-qty-btn" data-pi="${i}" data-name="${encodedName}" data-delta="1" style="background:rgba(255,255,255,0.06);border:none;color:var(--text);cursor:pointer;font-size:0.9rem;width:24px;height:24px;display:flex;align-items:center;justify-content:center;">+</button>
-                  </div>
-                  ${active ? `<span style="font-family:'DM Mono',monospace;font-size:0.72rem;color:var(--accent);flex-shrink:0;">${fmt((price||0)*fabQty)}</span>` : ''}
-                </div>`;
-              }
-            }).join('')}`;
-          }).join('')}
+        <div class="fab-panel ${isFabPanelOpen(p)?'open':''}">
+          ${buildFabPanelGroups(p, i)}
         </div>
       </div>`;
+}
+
+// ─────────────────────────────────────────────────
+// FABRICATION PANEL LAYOUT (display only)
+// Regroups the items in FABRICATION_TYPES into tappable sections. Pricing,
+// item names and the saved {name: qty} data are untouched: rows look items
+// up by name in FABRICATION_TYPES, and any item not listed here still shows
+// under "Other" so nothing can go missing.
+// ─────────────────────────────────────────────────
+const FAB_DISPLAY_GROUPS = [
+  { label: 'Holes', items: ['Hole Up To 1"', 'Hole Up To 2"', 'Hole Up To 3"', 'Hole Up To 4"', 'Hole Over 4"', 'Counter Sink Add'] },
+  { label: 'Notches & Corners', items: ['Edge Notch / Shower Door Hinge', 'Corner Notch', 'Finger Notch', 'Nipped/Dubbed Corners (per corner)', 'Radius/Crop Corners - No Polish (per corner)'] },
+  { label: 'Cut-Outs & Slots', items: ['Internal Cut-Out (up to 20"×20")', 'Pass Thru (edge cut)', '4" Polished Speak Hole', 'Mailslot'] },
+  { label: 'Shapes & Patterns', items: ['Triangles, Octagons, Parallelograms (PMC 7–40)', 'Radius Corners, Arch Tops, Circles (PMC 51–75)', 'Freeform Cut to Customers Pattern', 'Digitized Shape Charge', 'Customer Supplied CAD File'] },
+  { label: 'Coating', items: ['Invisible Shield (per sf)'] },
+  { label: 'Insulated Shapes', insulated: true, items: ['IG – Rakes, Right Triangles, PMC Shapes 1–6', 'IG – Triangles, Octagons, Parallelograms (PMC 7–40)', 'IG – Radius Corners, Arch Tops, Circles (PMC 51–75)', 'IG – Freeform Cut to Customers Pattern', 'IG – Digitized Shape Charge'] },
+  { label: 'Insulated Upgrades', insulated: true, items: ['IG – Argon Gas Fill Upgrade (per sq ft)', 'IG – Off-set Units up to 1-1/2" (per sq ft)', 'IG – Muntin Bars Rectangles, Equal Openings (per sqft)', 'IG – Muntin Bars 3-Spoke Grid, Unequal (per sketch)', 'IG – Silicone Seal (standard)'] },
+];
+
+function buildFabPanelGroups(p, i) {
+  const isIG = p.glassCategory === 'insulated';
+  const srcGroups = FABRICATION_TYPES.filter(g => isIG ? g.insulated : !g.insulated);
+  const lookup = {};
+  srcGroups.forEach(g => g.items.forEach(item => { lookup[item.name] = { item, insulated: !!g.insulated }; }));
+  const used = new Set();
+  const groups = FAB_DISPLAY_GROUPS.filter(d => !!d.insulated === isIG).map(d => {
+    const names = d.items.filter(n => lookup[n]);
+    names.forEach(n => used.add(n));
+    return { label: d.label, names };
+  }).filter(d => d.names.length);
+  const leftovers = Object.keys(lookup).filter(n => !used.has(n));
+  if (leftovers.length) groups.push({ label: 'Other', names: leftovers });
+
+  // Same sqft and piece-qty math as getPieceFabTotal, so the row matches what the bid adds
+  const pieceQty = parseFloat(p.qty) || 1;
+  const rawSqft = (getPieceW(p) * getPieceH(p)) / 144 * pieceQty;
+  const sqft = roundSqft ? Math.ceil(rawSqft) : rawSqft;
+  const col = fabColForThickness(p.thickness);
+  const row = (name) => {
+    const { item, insulated } = lookup[name];
+    const price = insulated
+      ? (sqft <= 50 ? item.under50 : item.over50) * personMultiplier()
+      : (item[col] != null ? item[col] * personMultiplier() : null);
+    const fabQty = (p.fabrications && p.fabrications[item.name]) || 0;
+    const active = fabQty > 0;
+    const na = price == null;
+    const unit = item.perSqft ? '/ft²' : ' ea';
+    const encodedName = encodeURIComponent(item.name);
+    const label = escapeHtml(item.name.replace(/^IG – /, ''));
+    const priceText = na ? 'Not available at this thickness' : '$' + price.toFixed(2) + unit;
+    const lineText = !active ? '' : (item.perSqft
+      ? '<span class="fab-row-line">added to glass rate</span>'
+      : '<span class="fab-row-line">= ' + fmt((price||0)*fabQty*pieceQty) + (pieceQty !== 1 ? ' <span class="fab-row-pcs">(' + fabQty + ' × ' + pieceQty + ' pcs)</span>' : '') + '</span>');
+    return `<div class="fab-row${active?' active':''}${na?' na':''}">
+      <div class="fab-row-info">
+        <span class="fab-row-name">${label}</span>
+        <span class="fab-row-price">${priceText}${lineText}</span>
+      </div>
+      <div class="fab-stepper">
+        <button type="button" class="fab-qty-btn" data-pi="${i}" data-name="${encodedName}" data-delta="-1" aria-label="One less ${label}"${na||!active?' disabled':''}>−</button>
+        <span class="fab-qty" aria-live="polite">${fabQty}</span>
+        <button type="button" class="fab-qty-btn" data-pi="${i}" data-name="${encodedName}" data-delta="1" aria-label="One more ${label}"${na?' disabled':''}>+</button>
+      </div>
+    </div>`;
+  };
+  return groups.map(g => {
+    const picked = g.names.filter(n => p.fabrications && p.fabrications[n] > 0).length;
+    return `<div class="fab-group">
+      <div class="fab-group-label">${g.label}${picked ? `<span class="fab-group-count">${picked} selected</span>` : ''}</div>
+      <div class="fab-grid">${g.names.map(row).join('')}</div>
+    </div>`;
+  }).join('');
 }
 
 // The simplified block for a flat-price piece — just a description and a
@@ -4934,6 +5015,7 @@ document.getElementById('piecesList').addEventListener('click', function(e) {
     const delta = parseInt(qtyBtn.dataset.delta);
     if (!pieces[pi].fabrications) pieces[pi].fabrications = {};
     const current = pieces[pi].fabrications[name] || 0;
+    _fabPanelOpen.set(pieces[pi].id, true); // keep the panel open while it's being used, even at 0
     setFabQty(pi, name, current + delta);
     return;
   }
