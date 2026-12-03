@@ -252,7 +252,7 @@ onAuthStateChanged(auth, async user => {
   .field { margin-bottom: 1rem; }
   .field:last-child { margin-bottom: 0; }
 
-  input[type="number" inputmode="decimal"], input[type="text"], input[type="date"] {
+  input:not([type]), input[type="number"], input[type="text"], input[type="date"], input[type="email"], input[type="tel"], input[type="search"] { /* was a broken selector, so browsers dropped this whole rule: black text that vanished when focused */
     width: 100%;
     background: var(--surface2);
     border: 1px solid var(--border);
@@ -267,7 +267,7 @@ onAuthStateChanged(auth, async user => {
   }
   input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; }
   input:hover { border-color: rgba(255,255,255,0.2); }
-  input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,255,255,0.08); background: rgba(255,255,255,0.02); }
+  input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,255,255,0.08); color: var(--text); }
   input::placeholder { color: #555; }
 
   /* ── FRACTION INPUT ── */
@@ -1146,7 +1146,7 @@ onAuthStateChanged(auth, async user => {
       <div class="card full" id="jobInfoCard">
         <div class="card-label">Job Info</div>
         <div style="display:flex;gap:1rem;flex-wrap:wrap;">
-          <div class="field" style="flex:1;min-width:180px;margin-bottom:0;position:relative;">
+          <div class="field" style="flex:1.6;min-width:260px;margin-bottom:0;position:relative;">
             <label id="customerNameLabel">Customer Name</label>
             <div style="display:flex;gap:0.5rem;align-items:center;">
               <input type="text" id="customerName" placeholder="e.g. John Smith" style="flex:1;" oninput="linkedCustomerId=null;">
